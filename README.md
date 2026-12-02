@@ -23,6 +23,8 @@ VERQEL's data engine, `verqel.py`, gets quarterly revenue and operating income f
    ```
 4. Read the summary in the terminal. The figures are also saved to `data/results.csv` with the ticker, metric, period, fiscal label, currency, value and a link to the SEC filing they came from.
 
+Companies usually announce results first in an 8-K earnings release (Item 2.02), and file the 10-Q or 10-K, which feeds the SEC's structured data, days or weeks later. If a company has an earnings 8-K newer than its latest 10-Q/10-K, VERQEL prints a warning with a link to that 8-K.
+
 No extra packages are needed: the script only uses Python's standard library. It waits at least 0.2 seconds between requests, so it stays under the SEC's limit of 10 requests per second.
 
 VERQEL shows public financial data for research and education. It is not investment advice.

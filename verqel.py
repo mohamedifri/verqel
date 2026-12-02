@@ -13,6 +13,8 @@ What it does:
     3. Finds quarterly revenue and operating income.
     4. Compares the latest quarter with the SAME quarter one year earlier.
     5. Prints a summary and saves the figures to data/results.csv.
+    6. Warns if the company has announced newer results in an 8-K earnings
+       release (Item 2.02) that are not yet in the structured SEC data.
 
 Before the first run, set the contact email the SEC asks for:
     export VERQEL_CONTACT_EMAIL="you@example.com"
@@ -44,6 +46,7 @@ USER_AGENT = f"VERQEL Mohamed Ifri {CONTACT_EMAIL}"
 
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
 FILING_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{folder}/{accession}-index.htm"
 
 # SEC rule: no more than 10 requests per second. Waiting at least 0.2 seconds
@@ -228,6 +231,36 @@ def revenue_quarters(facts, cik):
     return best[0], best[1], best[2]
 
 
+def newer_earnings_release(cik):
+    """
+    Check the company's filing list for an earnings release that is newer
+    than its latest 10-Q or 10-K.
+
+    Companies usually announce results first in an 8-K under Item 2.02
+    ("Results of Operations and Financial Condition"). The structured
+    companyfacts data only updates later, when the 10-Q or 10-K is filed.
+
+    Return (filing date, link) of that 8-K, or None if there is none.
+    """
+    recent = fetch_json(SUBMISSIONS_URL.format(cik=f"{cik:010d}"))["filings"]["recent"]
+
+    latest_report_date = ""     # filing date of the newest 10-Q or 10-K
+    newest_release = None       # (filing date, accession number) of the newest Item 2.02 8-K
+    for form, filed, items, accession in zip(recent["form"], recent["filingDate"],
+                                             recent["items"], recent["accessionNumber"]):
+        if form in ("10-Q", "10-K") and filed > latest_report_date:
+            latest_report_date = filed
+        if form == "8-K" and "2.02" in items.split(","):
+            if newest_release is None or filed > newest_release[0]:
+                newest_release = (filed, accession)
+
+    # Only warn when the 8-K came strictly after the latest 10-Q/10-K.
+    # (Many companies file both on the same day; then the data is up to date.)
+    if newest_release and newest_release[0] > latest_report_date:
+        return newest_release[0], filing_link(cik, newest_release[1])
+    return None
+
+
 def same_quarter_last_year(quarter_ends, latest_end):
     """Find the quarter that ended about 365 days before latest_end (within 10 days)."""
     target = to_date(latest_end) - timedelta(days=365)
@@ -284,6 +317,19 @@ def analyse(ticker, tickers_table):
     print_summary(ticker, name, cik, revenue_tag, currency, now_label, old_label,
                   now_rev, old_rev, now_op, old_op,
                   now_margin, old_margin, revenue_growth, margin_change)
+
+    # Warn if newer results were already announced in an 8-K press release.
+    # This check is extra information, so a problem here should not stop the run.
+    try:
+        release = newer_earnings_release(cik)
+    except (urllib.error.URLError, OSError, KeyError, ValueError) as error:
+        print(f"(Could not check for newer 8-K earnings releases: {error})")
+        release = None
+    if release:
+        release_date, release_link = release
+        print(f"WARNING: Newer results announced on {release_date} in an 8-K, "
+              "not yet in the structured SEC data.")
+        print(f"         {release_link}")
 
     def period(q):
         return f"{q['start']} to {q['end']}"
