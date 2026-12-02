@@ -8,6 +8,8 @@ Two views:
   - Compare companies: type 2 to 4 tickers and compare operating margin and
     revenue growth over the last 8 quarters, with a table, a plain-English
     summary (numbers only) and a CSV download.
+  - Market scanner: one calendar quarter for ALL SEC filers at once (SEC
+    Frames API), with filters, sorting, the top 50 and a CSV download.
 
 Run it on your Mac:
     .venv/bin/streamlit run app.py
@@ -23,6 +25,7 @@ It is not investment advice.
 import os
 import re
 import urllib.error
+from datetime import date
 
 import altair as alt          # chart library that comes with Streamlit
 import pandas as pd
@@ -35,6 +38,9 @@ CACHE_SECONDS = 60 * 60          # keep SEC answers for 1 hour
 EDGAR_COMPANY_URL = "https://www.sec.gov/edgar/browse/?CIK={cik}"
 TICKER_PATTERN = re.compile(r"[A-Z0-9.\-]{1,10}")
 CSV_NOTICE = "Data: SEC EDGAR (data.sec.gov). " + verqel.DISCLAIMER
+FRAME_URL = "https://data.sec.gov/api/xbrl/frames/us-gaap/{tag}/USD/{period}.json"
+FRAME_CACHE_SECONDS = 24 * 60 * 60   # keep Frames answers for 24 hours
+SCANNER_TOP = 50
 
 st.set_page_config(page_title="VERQEL research", layout="wide")
 
@@ -60,6 +66,18 @@ def sec_json(url):
     """Download from the SEC once, then reuse the answer for 1 hour.
     verqel.fetch_json also keeps every request at least 0.2 s apart."""
     return verqel.fetch_json(url)
+
+
+@st.cache_data(ttl=FRAME_CACHE_SECONDS, max_entries=64, show_spinner=False)
+def sec_frame(tag, period):
+    """One figure (tag) for ALL companies in one calendar quarter, e.g. CY2026Q3.
+    One request per tag and quarter, kept for 24 hours. [] if the SEC has none."""
+    try:
+        return verqel.fetch_json(FRAME_URL.format(tag=tag, period=period)).get("data", [])
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return []
+        raise
 
 
 # ---------------------------------------------------------------------------
@@ -152,7 +170,7 @@ def load_company(ticker):
     revenue_tag, metrics = collect_metrics(facts, cik)
     all_ends = set(metrics["Revenue"]) | set(metrics["Operating income"]) | set(metrics["Net income"])
     return {
-        "ticker": ticker, "cik": cik, "cik10": cik10, "name": name,
+        "ticker": ticker, "cik": cik, "cik10": cik10, "name": name, "facts": facts,
         "submissions": submissions, "revenue_tag": revenue_tag, "metrics": metrics,
         "ends": sorted(all_ends)[-QUARTERS_TO_SHOW:],      # oldest -> newest
     }
@@ -299,6 +317,8 @@ def render_single():
             },
         )
 
+    render_cash_and_balance(company)
+
     # --- Latest 10 filings -----------------------------------------------------
     st.subheader("Latest 10 filings")
     recent = company["submissions"]["filings"]["recent"]
@@ -310,6 +330,109 @@ def render_single():
     })
     st.dataframe(filings, hide_index=True, width="stretch",
                  column_config={"Link": st.column_config.LinkColumn(display_text="Open ↗")})
+
+
+def total_debt(instants, end):
+    """Total debt on one date = long-term debt (including the part due within a
+    year) + short-term borrowings or commercial paper. Returns (value, parts)."""
+    parts = []
+    for tag in verqel.LONG_TERM_DEBT_TAGS:
+        if end in instants[tag]:
+            parts.append(("Long-term debt incl. current portion", instants[tag][end]))
+            break
+    else:
+        for noncurrent, current in verqel.LONG_TERM_DEBT_PARTS:
+            if end in instants[noncurrent]:
+                parts.append(("Long-term debt, noncurrent", instants[noncurrent][end]))
+                if end in instants[current]:
+                    parts.append(("Long-term debt, current portion", instants[current][end]))
+                break
+    for tag, name in zip(verqel.SHORT_TERM_DEBT_TAGS, ("Short-term borrowings", "Commercial paper")):
+        if end in instants[tag]:
+            parts.append((name, instants[tag][end]))
+            break
+    if not parts:
+        return None, []
+    return sum(point["value"] for _, point in parts), parts
+
+
+def render_cash_and_balance(company):
+    """Operating cash flow, capex, free cash flow, total debt, equity and ROE."""
+    facts, cik, metrics, ends = company["facts"], company["cik"], company["metrics"], company["ends"]
+    ytd = lambda periods: verqel.build_quarters_from_ytd(periods, cik)
+    cash_flow = ytd(verqel.collect_periods(facts, verqel.OPERATING_CASH_FLOW_TAG)[1])
+    capex_tag, capex = verqel.latest_tag_quarters(facts, cik, verqel.CAPEX_TAGS, builder=ytd)
+    debt_tags = (verqel.LONG_TERM_DEBT_TAGS + [t for pair in verqel.LONG_TERM_DEBT_PARTS for t in pair]
+                 + verqel.SHORT_TERM_DEBT_TAGS)
+    instants = {tag: verqel.collect_instants(facts, tag, cik) for tag in debt_tags + [verqel.EQUITY_TAG]}
+    equity = instants[verqel.EQUITY_TAG]
+
+    rows, sources = [], []
+    for end in reversed(ends):                                   # newest first
+        ocf, cap = cash_flow.get(end), capex.get(end)
+        debt, debt_parts = total_debt(instants, end)
+        eq = equity.get(end)
+        fcf = ocf["value"] - cap["value"] if ocf and cap else None
+        rows.append({
+            "Quarter": label(metrics, end),
+            "Period end": end,
+            "Operating cash flow ($M)": millions(ocf["value"]) if ocf else None,
+            "Capital expenditures ($M)": millions(cap["value"]) if cap else None,
+            "Free cash flow ($M)": millions(fcf),
+            "Total debt ($M)": millions(debt),
+            "Shareholders' equity ($M)": millions(eq["value"]) if eq else None,
+        })
+        figures = [("Operating cash flow", ocf), ("Capital expenditures", cap)]
+        figures += [(name, point) for name, point in debt_parts] + [("Shareholders' equity", eq)]
+        for name, point in figures:
+            if point:
+                links = point["source"].split(" minus ")
+                sources.append({"Quarter": label(metrics, end), "Figure": name,
+                                "Value": f"{point['value'] / 1e6:,.0f} USD millions",
+                                "Source filing": links[0],
+                                "Minus (earlier year-to-date)": links[1] if len(links) > 1 else None})
+
+    st.subheader("Cash flow and balance sheet")
+    if not sources:
+        st.info("No cash flow or balance sheet figures were found in the SEC data for this company.")
+        return
+
+    # Return on equity: net income over the last 4 quarters ÷ average shareholders' equity.
+    net = metrics["Net income"]
+    last4 = sorted(net)[-4:]
+    if len(last4) == 4 and 350 <= verqel.length_in_days(net[last4[0]]["start"], last4[-1]) <= 380 \
+            and last4[-1] in equity:
+        ttm = sum(net[e]["value"] for e in last4)
+        year_ago = verqel.same_quarter_last_year(sorted(equity), last4[-1])
+        points = [equity[last4[-1]]["value"]] + ([equity[year_ago]["value"]] if year_ago else [])
+        average = sum(points) / len(points)
+        if average > 0:
+            st.metric("Return on equity (ROE), last 4 quarters", f"{ttm / average * 100:.1f}%")
+            st.caption(f"ROE = net income of the last 4 quarters ({ttm / 1e6:,.0f}) ÷ average shareholders' "
+                       f"equity ({average / 1e6:,.0f}, the average of {last4[-1]}"
+                       + (f" and {year_ago}" if year_ago else "") + "), in USD millions. "
+                       "Sources: net income in the table above; equity below.")
+        else:
+            st.caption("ROE is not shown because shareholders' equity is zero or negative.")
+
+    st.dataframe(
+        pd.DataFrame(rows), hide_index=True, width="stretch",
+        column_config={c: st.column_config.NumberColumn(format="localized")
+                       for c in rows[0] if c.endswith("($M)")},
+    )
+    st.caption("Cash flows are reported year-to-date, so each quarter = this year-to-date total minus "
+               "the previous one. Free cash flow = operating cash flow − capital expenditures. "
+               "Total debt = long-term debt including its current portion + short-term borrowings "
+               "(or commercial paper); leases are not included. None = not reported with these tags."
+               + (f" Capex tag used: {capex_tag}." if capex_tag else ""))
+    with st.expander("Source link for every cash flow and balance sheet number"):
+        st.dataframe(
+            pd.DataFrame(sources), hide_index=True, width="stretch",
+            column_config={
+                "Source filing": st.column_config.LinkColumn(display_text="Open ↗"),
+                "Minus (earlier year-to-date)": st.column_config.LinkColumn(display_text="Open ↗"),
+            },
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -531,7 +654,186 @@ def render_compare():
 
 
 # ---------------------------------------------------------------------------
-# 6. The page
+# 6. Market scanner view (SEC Frames API: one figure for all companies at once)
+# ---------------------------------------------------------------------------
+
+MONTHS = {1: "Jan–Mar", 2: "Apr–Jun", 3: "Jul–Sep", 4: "Oct–Dec"}
+
+
+def ended_calendar_quarters(today, count):
+    """Calendar quarters that have already ended, newest first: ['CY2026Q3', 'CY2026Q2', ...]."""
+    year, quarter = today.year, (today.month - 1) // 3 + 1      # the current, unfinished quarter
+    periods = []
+    for _ in range(count):
+        quarter -= 1
+        if quarter == 0:
+            year, quarter = year - 1, 4
+        periods.append(f"CY{year}Q{quarter}")
+    return periods
+
+
+def period_label(period):
+    return f"{period} ({MONTHS[int(period[-1])]} {period[2:6]})"
+
+
+def year_earlier(period):
+    return f"CY{int(period[2:6]) - 1}Q{period[-1]}"
+
+
+@st.cache_data(ttl=FRAME_CACHE_SECONDS, show_spinner=False)
+def coverage(period):
+    """How many companies reported revenue (the two most used tags) for a calendar quarter."""
+    return len({e["cik"] for tag in verqel.REVENUE_TAGS[:2] for e in sec_frame(tag, period)})
+
+
+def default_period(periods):
+    """The newest quarter whose coverage is at least 80% of the largest recent one.
+    (The newest quarter is often incomplete, and Q4 is thin because most
+    companies report Q4 only inside a full-year 10-K.)"""
+    counts = {p: coverage(p) for p in periods}
+    largest = max(counts.values()) or 1
+    return next(p for p in periods if counts[p] >= 0.8 * largest)
+
+
+@st.cache_data(ttl=FRAME_CACHE_SECONDS, show_spinner=False)
+def scan(period):
+    """One row per company that reported revenue for `period`, with sources."""
+    by_cik = lambda tag, p: {e["cik"]: e for e in sec_frame(tag, p)}
+    revenue = {}
+    for tag in verqel.REVENUE_TAGS:                 # first tag in this order wins (as in verqel.py)
+        for entry in sec_frame(tag, period):
+            revenue.setdefault(entry["cik"], dict(entry, tag=tag))
+    prior = {tag: by_cik(tag, year_earlier(period)) for tag in verqel.REVENUE_TAGS}
+    operating = by_cik(verqel.OPERATING_INCOME_TAG, period)
+    net = by_cik(verqel.NET_INCOME_TAG, period)
+    tickers = {}
+    for row in sec_json(verqel.TICKERS_URL).values():
+        tickers.setdefault(row["cik_str"], row["ticker"])
+
+    rows = []
+    for cik, rev in revenue.items():
+        same_period = lambda entry: entry if entry and entry["end"] == rev["end"] else None
+        op, ni = same_period(operating.get(cik)), same_period(net.get(cik))
+        before = prior[rev["tag"]].get(cik)                 # same revenue tag, one year earlier
+        link = lambda entry: verqel.filing_link(cik, entry["accn"]) if entry else None
+        rows.append({
+            "Company": rev["entityName"],
+            "Ticker": tickers.get(cik, ""),
+            "CIK": f"{cik:010d}",
+            "Period start": rev.get("start", ""),
+            "Quarter end": rev["end"],
+            "Revenue (USD)": rev["val"],
+            "Operating income (USD)": op["val"] if op else None,
+            "Operating margin (%)": op["val"] / rev["val"] * 100 if op and rev["val"] > 0 else None,
+            "Net income (USD)": ni["val"] if ni else None,
+            "Revenue growth YoY (%)": growth_pct(rev["val"], before["val"]) if before else None,
+            "Revenue tag": rev["tag"],
+            "Revenue source": link(rev),
+            "Year-earlier revenue source": link(before),
+            "Operating income source": link(op),
+            "Net income source": link(ni),
+            "SEC filings": EDGAR_COMPANY_URL.format(cik=f"{cik:010d}"),
+            "Notice": CSV_NOTICE,
+        })
+    return pd.DataFrame(rows)
+
+
+def render_scanner():
+    periods = ended_calendar_quarters(date.today(), 8)
+    with st.spinner("Checking which recent quarters have good coverage…"):
+        default = default_period(periods[:5])
+    period = st.selectbox("Calendar quarter", periods, index=periods.index(default), format_func=period_label,
+                          help="Default: the newest quarter with good coverage.")
+    st.caption("Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to "
+               "the calendar quarter, which can differ from its fiscal quarter (see Quarter end). Companies "
+               "use different revenue tags, report in other currencies, or do not file a separate quarter "
+               "(often Q4), so some companies may be missing.")
+
+    columns = st.columns(4)
+    min_revenue = columns[0].number_input("Minimum revenue ($ billions)", min_value=0.0, value=1.0, step=0.5)
+    min_margin = columns[1].number_input("Minimum operating margin (%)", value=None, placeholder="no limit")
+    max_margin = columns[2].number_input("Maximum operating margin (%)", value=None, placeholder="no limit")
+    min_growth = columns[3].number_input("Minimum revenue growth (%)", value=None, placeholder="no limit")
+    sort_columns = ["Revenue ($M)", "Operating income ($M)", "Operating margin (%)", "Net income ($M)",
+                    "Revenue growth YoY (%)", "Company", "Ticker"]
+    columns = st.columns(2)
+    sort_by = columns[0].selectbox("Sort by", sort_columns)
+    descending = columns[1].radio("Order", ["Descending", "Ascending"], horizontal=True) == "Descending"
+
+    try:
+        with st.spinner(f"Getting {period} for all SEC filers (one request per figure)…"):
+            data = scan(period)
+    except (urllib.error.URLError, OSError) as error:
+        st.error(f"Could not reach the SEC ({error}). Try again in a minute.")
+        return
+    if data.empty:
+        st.info(f"The SEC has no quarterly revenue data for {period} yet.")
+        return
+
+    matched = data[data["Revenue (USD)"] >= min_revenue * 1e9]
+    if min_margin is not None:
+        matched = matched[matched["Operating margin (%)"] >= min_margin]
+    if max_margin is not None:
+        matched = matched[matched["Operating margin (%)"] <= max_margin]
+    if min_growth is not None:
+        matched = matched[matched["Revenue growth YoY (%)"] >= min_growth]
+
+    table = pd.DataFrame({
+        "Company": matched["Company"],
+        "Ticker": matched["Ticker"],
+        "CIK": matched["CIK"],
+        "Quarter end": matched["Quarter end"],
+        "Revenue ($M)": matched["Revenue (USD)"] / 1e6,
+        "Revenue source": matched["Revenue source"],
+        "Operating income ($M)": matched["Operating income (USD)"] / 1e6,
+        "Operating income source": matched["Operating income source"],
+        "Operating margin (%)": matched["Operating margin (%)"],
+        "Net income ($M)": matched["Net income (USD)"] / 1e6,
+        "Net income source": matched["Net income source"],
+        "Revenue growth YoY (%)": matched["Revenue growth YoY (%)"],
+        "Year-earlier revenue source": matched["Year-earlier revenue source"],
+        "SEC filings": matched["SEC filings"],
+    })
+    if sort_by in ("Company", "Ticker"):
+        order = table[sort_by].str.upper().sort_values(ascending=not descending, na_position="last").index
+    else:
+        order = table[sort_by].sort_values(ascending=not descending, na_position="last").index
+    table = table.loc[order]
+    matched = matched.loc[order]
+
+    st.markdown(f"Scanned **{len(data):,}** companies that reported revenue in US dollars for "
+                f"{period}; **{len(matched):,}** matched your filters. Showing "
+                f"{min(SCANNER_TOP, len(matched))}, sorted by {sort_by} "
+                f"({'descending' if descending else 'ascending'}).")
+    if matched.empty:
+        return
+    link = lambda text: st.column_config.LinkColumn(display_text=text)
+    st.dataframe(
+        table.head(SCANNER_TOP), hide_index=True, width="stretch",
+        column_config={
+            "Revenue ($M)": st.column_config.NumberColumn(format="localized"),
+            "Operating income ($M)": st.column_config.NumberColumn(format="localized"),
+            "Net income ($M)": st.column_config.NumberColumn(format="localized"),
+            "Operating margin (%)": st.column_config.NumberColumn(format="%.1f%%"),
+            "Revenue growth YoY (%)": st.column_config.NumberColumn(format="%.1f%%"),
+            "Revenue source": link("SEC ↗"),
+            "Operating income source": link("SEC ↗"),
+            "Net income source": link("SEC ↗"),
+            "Year-earlier revenue source": link("SEC ↗"),
+            "SEC filings": link("Filings ↗"),
+        },
+    )
+    st.caption("None = not reported for this quarter. Operating margin = operating income ÷ revenue. "
+               "Revenue growth compares the same revenue tag with the same calendar quarter one year "
+               "earlier. A parent company and its subsidiary can both appear when both file with the SEC. "
+               "Frames answers are kept for 24 hours.")
+    csv = matched.to_csv(index=False).encode("utf-8")
+    st.download_button(f"Download CSV ({len(matched):,} companies that matched your filters)", data=csv,
+                       file_name=f"verqel_scanner_{period}.csv", mime="text/csv")
+
+
+# ---------------------------------------------------------------------------
+# 7. The page
 # ---------------------------------------------------------------------------
 
 st.title("VERQEL research")
@@ -544,11 +846,13 @@ if "@" not in email:
 verqel.CONTACT_EMAIL = email
 verqel.USER_AGENT = f"VERQEL Mohamed Ifri {email}"
 
-mode = st.radio("View", ["Single company", "Compare companies"], horizontal=True)
+mode = st.radio("View", ["Single company", "Compare companies", "Market scanner"], horizontal=True)
 if mode == "Single company":
     render_single()
-else:
+elif mode == "Compare companies":
     render_compare()
+else:
+    render_scanner()
 
 st.divider()
 st.caption("Data: SEC EDGAR (data.sec.gov), official company filings. "

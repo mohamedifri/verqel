@@ -69,6 +69,18 @@ OPERATING_INCOME_TAG = "OperatingIncomeLoss"   # banks usually do not report thi
 NET_INCOME_TAG = "NetIncomeLoss"
 EPS_DILUTED_TAG = "EarningsPerShareDiluted"    # unit: USD per share
 
+# Cash flow (reported year-to-date in 10-Qs) and balance sheet (a value on one date).
+OPERATING_CASH_FLOW_TAG = "NetCashProvidedByUsedInOperatingActivities"
+CAPEX_TAGS = ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"]
+EQUITY_TAG = "StockholdersEquity"
+# Long-term debt including the part due within a year: first tag found wins.
+LONG_TERM_DEBT_TAGS = ["LongTermDebt", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities"]
+# ...or, if neither is reported, noncurrent + current parts added together.
+LONG_TERM_DEBT_PARTS = [("LongTermDebtNoncurrent", "LongTermDebtCurrent"),
+                        ("LongTermDebtAndCapitalLeaseObligations",
+                         "LongTermDebtAndCapitalLeaseObligationsCurrent")]
+SHORT_TERM_DEBT_TAGS = ["ShortTermBorrowings", "CommercialPaper"]
+
 # Only figures from these official reports are used.
 ALLOWED_FORMS = {"10-Q", "10-K", "10-Q/A", "10-K/A"}
 
@@ -231,20 +243,88 @@ def build_quarters(periods, cik, derive_q4=True):
     return quarters
 
 
+def build_quarters_from_ytd(periods, cik):
+    """
+    Return {end date: quarter} for cash-flow figures.
+
+    In 10-Qs the cash-flow statement is year-to-date: 3, 6, 9 and then 12
+    months from the start of the fiscal year. So each quarter is
+    "this year-to-date total minus the previous one", e.g. Q2 = 6 months - 3 months.
+    """
+    by_start = {}
+    for (start, end), recs in periods.items():
+        if 80 <= length_in_days(start, end) <= 380:
+            by_start.setdefault(start, []).append((end, recs))
+
+    quarters = {}
+    for start, items in by_start.items():
+        items.sort(key=lambda item: item[0])
+        previous_end, previous = None, None
+        for end, recs in items:
+            quarter_start = start if previous is None else (to_date(previous_end) + timedelta(days=1)).isoformat()
+            # Each step must be about one quarter (up to 16 weeks); otherwise a
+            # year-to-date figure is missing and later quarters cannot be worked out.
+            if not 80 <= length_in_days(quarter_start, end) <= 120:
+                break
+            source = filing_link(cik, recs["newest"]["accn"])
+            if previous:
+                source += " minus " + filing_link(cik, previous["newest"]["accn"])
+            fp = recs["oldest"]["fp"]
+            quarters.setdefault(end, {
+                "start": quarter_start,
+                "end": end,
+                "value": recs["newest"]["val"] - (previous["newest"]["val"] if previous else 0),
+                "quarter": "Q4" if fp == "FY" else fp,
+                "fiscal_year": recs["oldest"]["fy"],
+                "source": source,
+                "derived": previous is not None,
+            })
+            previous_end, previous = end, recs
+    return quarters
+
+
+def collect_instants(facts, tag, cik, unit="USD"):
+    """
+    Return {date: {"value", "source"}} for a balance-sheet tag (a value on one
+    date, e.g. shareholders' equity on 30 Sept). The newest filing wins.
+    """
+    tag_data = facts.get("facts", {}).get("us-gaap", {}).get(tag)
+    if not tag_data or unit not in tag_data["units"]:
+        return {}
+    newest = {}
+    for record in tag_data["units"][unit]:
+        if "start" in record or record.get("form") not in ALLOWED_FORMS:
+            continue
+        if record["end"] not in newest or record["filed"] > newest[record["end"]]["filed"]:
+            newest[record["end"]] = record
+    return {end: {"value": r["val"], "source": filing_link(cik, r["accn"])} for end, r in newest.items()}
+
+
+def latest_tag_quarters(facts, cik, tags, builder=None):
+    """Try each tag and keep the one whose quarters reach the most recent date."""
+    builder = builder or (lambda periods: build_quarters(periods, cik))
+    chosen_tag, chosen = None, {}
+    for tag in tags:
+        quarters = builder(collect_periods(facts, tag)[1])
+        if quarters and (not chosen or max(quarters) > max(chosen)):
+            chosen_tag, chosen = tag, quarters
+    return chosen_tag, chosen
+
+
 def revenue_quarters(facts, cik):
     """Try each revenue tag and keep the one with the most recent quarter."""
-    best = None
+    chosen = None
     for tag in REVENUE_TAGS:
         currency, periods = collect_periods(facts, tag)
         quarters = build_quarters(periods, cik)
         if not quarters:
             continue
         latest = max(quarters)
-        if best is None or latest > best[3]:
-            best = (tag, currency, quarters, latest)
-    if best is None:
+        if chosen is None or latest > chosen[3]:
+            chosen = (tag, currency, quarters, latest)
+    if chosen is None:
         raise VerqelError("No quarterly revenue was found in the SEC data.")
-    return best[0], best[1], best[2]
+    return chosen[0], chosen[1], chosen[2]
 
 
 def newer_earnings_release(cik, submissions=None):
@@ -284,12 +364,12 @@ def newer_earnings_release(cik, submissions=None):
 def same_quarter_last_year(quarter_ends, latest_end):
     """Find the quarter that ended about 365 days before latest_end (within 10 days)."""
     target = to_date(latest_end) - timedelta(days=365)
-    best_end, best_gap = None, None
+    chosen_end, chosen_gap = None, None
     for end in quarter_ends:
         gap = abs((to_date(end) - target).days)
-        if gap <= 10 and (best_gap is None or gap < best_gap):
-            best_end, best_gap = end, gap
-    return best_end
+        if gap <= 10 and (chosen_gap is None or gap < chosen_gap):
+            chosen_end, chosen_gap = end, gap
+    return chosen_end
 
 
 # ---------------------------------------------------------------------------
