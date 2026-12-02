@@ -1,0 +1,3 @@
+# VERQEL does not collect data about the people who use it.
+[browser]
+gatherUsageStats = false

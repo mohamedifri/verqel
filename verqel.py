@@ -28,6 +28,7 @@ import gzip
 import json
 import os
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -62,8 +63,11 @@ REVENUE_TAGS = [
     "RevenueFromContractWithCustomerExcludingAssessedTax",
     "RevenueFromContractWithCustomerIncludingAssessedTax",
     "SalesRevenueNet",
+    "RevenuesNetOfInterestExpense",     # used by banks such as JPMorgan
 ]
-OPERATING_INCOME_TAG = "OperatingIncomeLoss"
+OPERATING_INCOME_TAG = "OperatingIncomeLoss"   # banks usually do not report this
+NET_INCOME_TAG = "NetIncomeLoss"
+EPS_DILUTED_TAG = "EarningsPerShareDiluted"    # unit: USD per share
 
 # Only figures from these official reports are used.
 ALLOWED_FORMS = {"10-Q", "10-K", "10-Q/A", "10-K/A"}
@@ -81,28 +85,30 @@ class VerqelError(Exception):
 # ---------------------------------------------------------------------------
 
 _last_request_time = 0.0
+_request_lock = threading.Lock()   # one request at a time, even in a web app
 
 
 def fetch_json(url):
     """Download a URL from the SEC and return the JSON data as Python objects."""
     global _last_request_time
 
-    # Wait if the previous request was less than 0.2 seconds ago.
-    wait = SECONDS_BETWEEN_REQUESTS - (time.monotonic() - _last_request_time)
-    if wait > 0:
-        time.sleep(wait)
+    with _request_lock:
+        # Wait if the previous request was less than 0.2 seconds ago.
+        wait = SECONDS_BETWEEN_REQUESTS - (time.monotonic() - _last_request_time)
+        if wait > 0:
+            time.sleep(wait)
 
-    request = urllib.request.Request(url, headers={
-        "User-Agent": USER_AGENT,
-        "Accept-Encoding": "gzip",   # ask for compressed data: faster downloads
-    })
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            body = response.read()
-            if response.headers.get("Content-Encoding") == "gzip":
-                body = gzip.decompress(body)
-    finally:
-        _last_request_time = time.monotonic()
+        request = urllib.request.Request(url, headers={
+            "User-Agent": USER_AGENT,
+            "Accept-Encoding": "gzip",   # ask for compressed data: faster downloads
+        })
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                body = response.read()
+                if response.headers.get("Content-Encoding") == "gzip":
+                    body = gzip.decompress(body)
+        finally:
+            _last_request_time = time.monotonic()
 
     return json.loads(body)
 
@@ -137,9 +143,12 @@ def find_company(ticker, tickers_table):
 # 4. Turning the raw SEC facts into quarters
 # ---------------------------------------------------------------------------
 
-def collect_periods(facts, tag):
+def collect_periods(facts, tag, unit="USD"):
     """
     Return (currency, periods) for one XBRL tag.
+
+    `unit` is the unit we want: "USD" for amounts, "USD/shares" for EPS.
+    If the company did not use it, the unit with the most recent data is used.
 
     periods maps (start, end) -> {"newest": record, "oldest": record}
       - "newest" is the most recently filed figure (it includes any corrections,
@@ -152,7 +161,10 @@ def collect_periods(facts, tag):
         return None, {}
 
     units = tag_data["units"]
-    currency = "USD" if "USD" in units else next(iter(units))
+    if unit in units:
+        currency = unit
+    else:
+        currency = max(units, key=lambda u: max(r["end"] for r in units[u]))
 
     periods = {}
     for record in units[currency]:
@@ -169,13 +181,15 @@ def collect_periods(facts, tag):
     return currency, periods
 
 
-def build_quarters(periods, cik):
+def build_quarters(periods, cik, derive_q4=True):
     """
     Return {end date: quarter} for every quarter we can find.
 
     Most quarters are reported directly in a 10-Q (about 3 months long).
     The 4th quarter usually is not: the 10-K only reports the full year.
     So Q4 = full year (10-K) minus the first 9 months (Q3 10-Q).
+    Use derive_q4=False for per-share figures such as EPS: they cannot be
+    subtracted like that, because the number of shares changes during the year.
     """
     quarters = {}
 
@@ -196,6 +210,8 @@ def build_quarters(periods, cik):
 
     # b) Q4 worked out from the full year minus the first nine months.
     for (start, end), year in periods.items():
+        if not derive_q4:
+            break
         if not 350 <= length_in_days(start, end) <= 380 or end in quarters:
             continue
         for (start9, end9), nine in periods.items():
@@ -231,7 +247,7 @@ def revenue_quarters(facts, cik):
     return best[0], best[1], best[2]
 
 
-def newer_earnings_release(cik):
+def newer_earnings_release(cik, submissions=None):
     """
     Check the company's filing list for an earnings release that is newer
     than its latest 10-Q or 10-K.
@@ -240,9 +256,13 @@ def newer_earnings_release(cik):
     ("Results of Operations and Financial Condition"). The structured
     companyfacts data only updates later, when the 10-Q or 10-K is filed.
 
+    `submissions` is the company's filing list; if it is not given, it is
+    downloaded (the web app passes in its cached copy).
     Return (filing date, link) of that 8-K, or None if there is none.
     """
-    recent = fetch_json(SUBMISSIONS_URL.format(cik=f"{cik:010d}"))["filings"]["recent"]
+    if submissions is None:
+        submissions = fetch_json(SUBMISSIONS_URL.format(cik=f"{cik:010d}"))
+    recent = submissions["filings"]["recent"]
 
     latest_report_date = ""     # filing date of the newest 10-Q or 10-K
     newest_release = None       # (filing date, accession number) of the newest Item 2.02 8-K
