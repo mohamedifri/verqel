@@ -37,6 +37,21 @@ python3 -m venv .venv
 
 It reads the contact email from Streamlit secrets (`VERQEL_CONTACT_EMAIL`) or, on your own computer, from the environment variable above. SEC answers are cached for 1 hour.
 
+### Public research feed (updated every night)
+
+The live site reads three files in `data/`, built by `build_site_data.py`:
+
+- `companies.json`: latest quarter vs the same quarter one year earlier for every ticker in `tickers.txt` (edit that file to change the list).
+- `what_changed.json`: 10-Qs, 10-Ks and 8-K earnings releases (Item 2.02) filed by those companies in the last 14 days.
+- `market_scan.json`: the 25 highest year-over-year revenue growth figures among companies with revenue over $10B, for the latest well-covered calendar quarter (SEC Frames API).
+
+The GitHub Actions workflow `.github/workflows/nightly.yml` runs every night at 03:00 UTC (or with the **Run workflow** button on the **Actions** tab). It runs the tests first, builds the data with the repository secret `VERQEL_CONTACT_EMAIL`, and commits `data/` only if something changed. To run the same steps on your Mac:
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 build_site_data.py
+```
+
 No extra packages are needed for `verqel.py`: the script only uses Python's standard library. It waits at least 0.2 seconds between requests, so it stays under the SEC's limit of 10 requests per second.
 
 VERQEL shows public financial data for research and education. It is not investment advice.

@@ -2,228 +2,343 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VERQEL · SEC research brief</title>
+<title>VERQEL · SEC research feed</title>
 <style>
 * { box-sizing: border-box }
-:root { color-scheme: dark; --mint: #9de8c9; --muted: #b0bdb9; --edge: #364846; --amber: #e8c66d }
+:root { color-scheme: dark; --mint: #9de8c9; --muted: #b0bdb9; --edge: #364846; --amber: #e8c66d; --panel: #172422 }
 body { margin:0; background:#101918; color:#f2f3ed; font:16px/1.55 Inter,system-ui,sans-serif }
-main { max-width:900px; margin:auto; padding:32px clamp(18px,5vw,50px) 60px }
+main { max-width:960px; margin:auto; padding:32px clamp(18px,5vw,50px) 60px }
 header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--edge); padding-bottom:18px; gap:1em }
-strong { letter-spacing:.16em } header span, small, .meta { color:var(--muted) }
-h1 { margin:12px 0 14px; font:500 clamp(35px,6vw,62px)/1.06 Georgia,serif; max-width:700px }
-h2 { font-size:20px } .meta { margin-top:35px }
-.picker { display:flex; align-items:center; gap:12px; margin-top:28px; flex-wrap:wrap }
-select { color:inherit; background:#172422; border:1px solid var(--edge); border-radius:12px; padding:10px 14px; font:inherit; cursor:pointer }
-.grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:28px 0 }
-button { text-align:left; color:inherit; background:#172422; border:1px solid var(--edge); border-radius:12px; padding:20px; cursor:pointer; font:inherit }
+strong { letter-spacing:.16em } header span, small, .meta, .muted { color:var(--muted) }
+.updated { margin:18px 0 0; color:var(--muted) } .updated b { color:#f2f3ed; font-weight:500 }
+h1 { margin:12px 0 14px; font:500 clamp(32px,5.5vw,56px)/1.08 Georgia,serif; max-width:720px }
+h2 { font:500 26px/1.25 Georgia,serif; margin:0 0 6px } h3 { font-size:18px; margin:28px 0 6px }
+.block { border-top:1px solid var(--edge); margin-top:40px; padding-top:22px }
+.picker { display:flex; align-items:center; gap:12px; margin-top:14px; flex-wrap:wrap }
+select { color:inherit; background:var(--panel); border:1px solid var(--edge); border-radius:12px; padding:10px 14px; font:inherit; cursor:pointer; max-width:100% }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:24px 0 }
+button { text-align:left; color:inherit; background:var(--panel); border:1px solid var(--edge); border-radius:12px; padding:20px; cursor:pointer; font:inherit }
 button[aria-pressed=true] { border-color:var(--mint); background:#20332d }
 button b { display:block; color:var(--mint); font:500 clamp(27px,4vw,40px)/1.35 Georgia,serif }
 button:focus-visible,a:focus-visible,select:focus-visible { outline:3px solid #fff; outline-offset:4px }
-.warning { border:1px solid var(--amber); border-left-width:4px; border-radius:12px; padding:14px 18px; margin:24px 0 0; background:#231f12 }
+.warning { border:1px solid var(--amber); border-left-width:4px; border-radius:12px; padding:14px 18px; margin:20px 0 0; background:#231f12 }
 .warning a { color:var(--amber) }
-section { border-top:1px solid var(--edge); padding-top:8px }
+.scroll { overflow-x:auto }
 table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
-td,th { text-align:right; border-bottom:1px solid var(--edge); padding:10px 4px }
-th:first-child { text-align:left } a { color:var(--mint) }
+td,th { text-align:right; border-bottom:1px solid var(--edge); padding:10px 6px; vertical-align:top }
+th:first-child, td:first-child { text-align:left } thead th { color:var(--muted); font-weight:500; font-size:14px }
+table.list td, table.list th { text-align:left } table.scan { font-size:15px }
+table.scan td.name, table.scan th:nth-child(2) { text-align:left }
+table.list td:first-child, table.list td:nth-child(4), table.scan td:nth-child(3) { white-space:nowrap }
+a { color:var(--mint) }
 ul { padding-left:1.2em } li { margin:4px 0 }
 .error { color:var(--amber) }
+footer { border-top:1px solid var(--edge); margin-top:44px; padding-top:14px }
 @media(max-width:550px){main{padding-top:18px}.grid{gap:8px}button{padding:12px}header span,table{font-size:14px}}
 </style>
 <main>
-<header><strong>VERQEL</strong><span>Research brief · SEC data</span></header>
+<header><strong>VERQEL</strong><span>Research feed · SEC data</span></header>
 
-<div class="picker">
-  <label for="company">Company</label>
-  <select id="company"></select>
-</div>
+<p class="updated" id="updated">Loading…</p>
 
-<p class="warning" id="warning" hidden></p>
-
-<p class="meta" id="meta">Loading data/results.csv…</p>
-<h1 id="headline"></h1>
-<p>Each quarter is compared with the same quarter one year earlier. Select a change to inspect the figures and calculation.</p>
-<div class="grid">
-<button id="revenue" aria-pressed="true" aria-controls="evidence">Revenue growth<b id="growth"></b></button>
-<button id="margin" aria-pressed="false" aria-controls="evidence">Operating margin change<b id="change"></b></button>
-</div>
-<section id="evidence" aria-live="polite">
-<h2 id="heading"></h2>
-<table><thead><tr><th scope="col">GAAP figures</th><th scope="col" id="old-label"></th><th scope="col" id="new-label"></th></tr></thead><tbody id="rows"></tbody></table>
-<p id="calculation"></p>
-<p id="derived" hidden><small>Q4 is not reported on its own, so it is worked out as the full year (10-K) minus the first nine months (Q3 10-Q).</small></p>
-<h2>Sources</h2>
-<ul id="sources"></ul>
-<p><small>Official SEC filings via data.sec.gov · USD millions · Fiscal quarters · pp = percentage points</small></p>
-<p><small>VERQEL shows public financial data for research and education. It is not investment advice.</small></p>
+<!-- 1. What changed -->
+<section class="block" aria-labelledby="changes-title">
+  <h2 id="changes-title">What changed</h2>
+  <p class="muted" id="changes-intro">10-Qs, 10-Ks and 8-K earnings releases (Item 2.02) filed by the companies on this page in the last 14 days, newest first.</p>
+  <div class="scroll"><table class="list">
+    <thead><tr><th scope="col">Filed</th><th scope="col">Company</th><th scope="col">Filing</th><th scope="col">Period end</th><th scope="col">Source</th></tr></thead>
+    <tbody id="changes"></tbody>
+  </table></div>
 </section>
+
+<!-- 2. One company -->
+<section class="block" aria-labelledby="company-title">
+  <h2 id="company-title">Company brief</h2>
+  <div class="picker">
+    <label for="company">Company</label>
+    <select id="company"></select>
+  </div>
+  <p class="warning" id="warning" hidden></p>
+  <p class="meta" id="meta"></p>
+  <h1 id="headline"></h1>
+  <div id="brief">
+    <p>The latest quarter is compared with the same quarter one year earlier. Select a change to inspect the figures and calculation.</p>
+    <div class="grid">
+      <button id="revenue" aria-pressed="true" aria-controls="evidence">Revenue growth<b id="growth"></b></button>
+      <button id="margin" aria-pressed="false" aria-controls="evidence">Operating margin change<b id="change"></b></button>
+    </div>
+    <div id="evidence" aria-live="polite">
+      <h3 id="heading"></h3>
+      <table><thead><tr><th scope="col">GAAP figures</th><th scope="col" id="old-label"></th><th scope="col" id="new-label"></th></tr></thead><tbody id="rows"></tbody></table>
+      <p id="calculation"></p>
+      <p id="derived" hidden><small>Q4 is not reported on its own, so it is worked out as the full year (10-K) minus the first nine months (Q3 10-Q).</small></p>
+      <h3>Sources</h3>
+      <ul id="sources"></ul>
+      <p><small>Official SEC filings via data.sec.gov · USD millions · Fiscal quarters · pp = percentage points</small></p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Market scan -->
+<section class="block" aria-labelledby="scan-title">
+  <h2 id="scan-title">Market scan</h2>
+  <p class="muted" id="scan-intro"></p>
+  <div class="scroll"><table class="scan">
+    <thead><tr>
+      <th scope="col">#</th><th scope="col">Company</th><th scope="col">Quarter end</th>
+      <th scope="col">Revenue ($M)</th><th scope="col">Year earlier ($M)</th><th scope="col">Revenue change</th>
+      <th scope="col">Operating margin</th><th scope="col">Filings</th>
+    </tr></thead>
+    <tbody id="scan"></tbody>
+  </table></div>
+  <p><small id="scan-note"></small></p>
+  <p><small>The list is sorted by revenue growth (%) only. VERQEL shows public financial data for research and education. It is not investment advice.</small></p>
+</section>
+
+<footer>
+  <p><small>Data: SEC EDGAR (data.sec.gov), official company filings. Updated automatically every night. Every figure links to its SEC filing.</small></p>
+  <p><small>VERQEL shows public financial data for research and education. It is not investment advice.</small></p>
+</footer>
 </main>
 <script>
 // 1. Small helpers
 const element = id => document.getElementById(id);
 const millions = value => (value / 1e6).toLocaleString('en-US', { maximumFractionDigits: 0 });
 const signed = (value, digits) => (value >= 0 ? '+' : '−') + Math.abs(value).toFixed(digits);
-const shortLabel = label => label.replace(/\s*\(.*\)$/, '');   // "Q4 FY2026 (derived: ...)" -> "Q4 FY2026"
+const isNumber = value => typeof value === 'number' && isFinite(value);
 
-// 2. Read a CSV file into a list of objects, one per row (handles quoted fields).
-function parseCsv(text) {
-  const rows = [];
-  let row = [], field = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      if (row.some(f => f !== '')) rows.push(row);
-      row = [];
-    } else field += c;
-  }
-  row.push(field);
-  if (row.some(f => f !== '')) rows.push(row);
-  const [header, ...body] = rows;
-  return body.map(cells => Object.fromEntries(header.map((name, i) => [name, cells[i] ?? ''])));
-}
-
-// 3. Turn one company's CSV rows into the figures the page needs.
-function companyData(rows, ticker) {
-  const mine = rows.filter(r => r.ticker === ticker);
-  // Periods look like "2026-04-27 to 2026-07-26": sorting them newest first
-  // puts the latest quarter at [0] and the same quarter a year earlier at [1].
-  const newestFirst = (a, b) => b.period.localeCompare(a.period);
-  const revenue = mine.filter(r => r.metric === 'Revenue').sort(newestFirst);
-  const income = mine.filter(r => r.metric === 'Operating income').sort(newestFirst);
-  const period = i => ({
-    label: shortLabel(revenue[i].fiscal_label),
-    derived: revenue[i].fiscal_label.includes('derived'),
-    revenue: Number(revenue[i].value), revenueSource: revenue[i].source_link,
-    income: Number(income[i].value), incomeSource: income[i].source_link,
-  });
-  return { current: period(0), previous: period(1),
-           release: mine.find(r => r.metric === 'Newer 8-K earnings release') };
-}
-
-// 4. Only link to sec.gov, so the page never shows an unexpected link.
+// Only link to sec.gov, so the page never shows an unexpected link.
 function secLinks(text) {
-  return text.split(' minus ').filter(url => url.startsWith('https://www.sec.gov/'));
+  return (text || '').split(' minus ').filter(url => url.startsWith('https://www.sec.gov/'));
 }
+
+function secLink(url, text) {
+  const link = document.createElement('a');
+  link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+  link.textContent = text;
+  return link;
+}
+
+// A table cell with a number and, if there is one, a link to its SEC source.
+function cellWithSource(row, text, source) {
+  const cell = row.insertCell();
+  const url = secLinks(source)[0];
+  cell.append(url ? secLink(url, text) : text);
+  return cell;
+}
+
+async function loadJson(name) {
+  const response = await fetch('data/' + name, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(name + ': HTTP ' + response.status);
+  return response.json();
+}
+
+function formatUtc(iso) {
+  const when = new Date(iso);
+  return when.toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
+                                        hour: '2-digit', minute: '2-digit' }) + ' UTC';
+}
+
+// 2. "What changed"
+function showChanges(data) {
+  const body = element('changes');
+  body.replaceChildren();
+  element('changes-intro').textContent = '10-Qs, 10-Ks and 8-K earnings releases (Item 2.02) filed by the ' +
+    'companies on this page in the last ' + data.days + ' days, newest first.';
+  if (!data.filings.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = 5; cell.className = 'muted';
+    cell.textContent = 'No such filings in the last ' + data.days + ' days.';
+    return;
+  }
+  for (const filing of data.filings) {
+    const row = body.insertRow();
+    row.insertCell().textContent = filing.filed;
+    const company = row.insertCell();
+    const jump = document.createElement('a');
+    jump.href = '#' + filing.ticker; jump.textContent = filing.ticker;
+    company.append(jump, ' · ' + filing.name);
+    row.insertCell().textContent = filing.description;
+    row.insertCell().textContent = filing.period_end || '—';
+    const url = secLinks(filing.link)[0];
+    row.insertCell().append(url ? secLink(url, 'SEC filing ↗') : '—');
+  }
+}
+
+// 3. Company brief
+let companies = [], company = null, metric = 'revenue';
 
 function addSource(list, name, sourceText) {
+  const urls = secLinks(sourceText);
+  if (!urls.length) return;
   const item = document.createElement('li');
   item.append(name + ': ');
-  const urls = secLinks(sourceText);
   urls.forEach((url, i) => {
     if (i > 0) item.append(' minus ');
-    const link = document.createElement('a');
-    link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
-    link.textContent = urls.length > 1 ? (i === 0 ? 'full-year 10-K ↗' : 'nine-month 10-Q ↗') : 'SEC filing ↗';
-    item.append(link);
+    item.append(secLink(url, urls.length > 1 ? (i === 0 ? 'full-year 10-K ↗' : 'nine-month 10-Q ↗') : 'SEC filing ↗'));
   });
   list.append(item);
 }
 
-let data, metric = 'revenue';
-
-// 5. Draw the page for the selected company and metric.
-function render() {
-  const { current, previous, release } = data;
-  const margin = p => 100 * p.income / p.revenue;
-  const growth = 100 * (current.revenue - previous.revenue) / Math.abs(previous.revenue);
-  const change = margin(current) - margin(previous);
-  const ticker = element('company').value;
-
-  element('meta').textContent = ticker + ' · ' + current.label + ' compared with ' + previous.label;
-  element('headline').textContent = 'Revenue ' + (growth >= 0 ? 'rose' : 'fell') +
-    '. Operating margin ' + (change >= 0 ? 'rose' : 'fell') + '.';
-  element('growth').textContent = signed(growth, 1) + '%';
-  element('change').textContent = signed(change, 1) + ' pp';
-
+function renderCompany() {
+  const c = company;
   const warning = element('warning');
-  warning.hidden = !release;
-  if (release) {
-    warning.replaceChildren('Newer results announced on ' + release.period +
+  warning.hidden = !c.newer_earnings_release;
+  if (c.newer_earnings_release) {
+    warning.replaceChildren('Newer results announced on ' + c.newer_earnings_release.filed +
       ' in an 8-K, not yet in the structured SEC data. ');
-    const url = secLinks(release.source_link)[0];
-    if (url) {
-      const link = document.createElement('a');
-      link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
-      link.textContent = 'Open the 8-K ↗';
-      warning.append(link);
-    }
+    const url = secLinks(c.newer_earnings_release.link)[0];
+    if (url) warning.append(secLink(url, 'Open the 8-K ↗'));
   }
+
+  if (c.error || !c.current) {
+    element('meta').textContent = c.ticker + (c.name ? ' · ' + c.name : '');
+    element('headline').textContent = 'No comparison available.';
+    element('brief').hidden = true;
+    const note = document.createElement('p');
+    note.className = 'error'; note.id = 'company-error';
+    note.textContent = c.error || 'No data.';
+    element('company-error')?.remove();
+    element('headline').after(note);
+    return;
+  }
+  element('company-error')?.remove();
+  element('brief').hidden = false;
+
+  const now = c.current, before = c.previous;
+  const hasMargin = isNumber(c.margin_change_pp);
+  const margin = p => 100 * p.operating_income / p.revenue;
+  const growth = 100 * (now.revenue - before.revenue) / Math.abs(before.revenue);
+  const change = hasMargin ? margin(now) - margin(before) : null;
+
+  element('meta').textContent = c.ticker + ' · ' + c.name + ' · ' + now.label + ' (' + now.start + ' to ' + now.end +
+    ') compared with ' + before.label + ' (' + before.start + ' to ' + before.end + ')';
+  element('headline').textContent = 'Revenue ' + (growth >= 0 ? 'rose' : 'fell') + '.' +
+    (hasMargin ? ' Operating margin ' + (change >= 0 ? 'rose' : 'fell') + '.' : '');
+  element('growth').textContent = signed(growth, 1) + '%';
+  element('change').textContent = hasMargin ? signed(change, 1) + ' pp' : 'not reported';
 
   for (const id of ['revenue', 'margin']) element(id).setAttribute('aria-pressed', String(id === metric));
   const revenueSelected = metric === 'revenue';
   element('heading').textContent = revenueSelected ? 'Evidence for revenue growth' : 'Evidence for operating margin';
-  element('old-label').textContent = previous.label;
-  element('new-label').textContent = current.label;
+  element('old-label').textContent = before.label;
+  element('new-label').textContent = now.label;
 
-  const figures = [['Revenue', millions(previous.revenue), millions(current.revenue)]];
-  if (!revenueSelected) {
-    figures.push(['Operating income', millions(previous.income), millions(current.income)]);
-    figures.push(['Operating margin', margin(previous).toFixed(2) + '%', margin(current).toFixed(2) + '%']);
+  const figures = [['Revenue', millions(before.revenue), millions(now.revenue)]];
+  if (!revenueSelected && hasMargin) {
+    figures.push(['Operating income', millions(before.operating_income), millions(now.operating_income)]);
+    figures.push(['Operating margin', margin(before).toFixed(2) + '%', margin(now).toFixed(2) + '%']);
   }
   element('rows').replaceChildren();
-  for (const [name, before, after] of figures) {
+  for (const [name, old, latest] of figures) {
     const row = element('rows').insertRow();
     const header = document.createElement('th');
-    header.scope = 'row';
-    header.textContent = name;
+    header.scope = 'row'; header.textContent = name;
     row.append(header);
-    row.insertCell().textContent = before;
-    row.insertCell().textContent = after;
+    row.insertCell().textContent = old;
+    row.insertCell().textContent = latest;
   }
 
   element('calculation').textContent = revenueSelected
-    ? '(' + millions(current.revenue) + ' − ' + millions(previous.revenue) + ') ÷ ' + millions(previous.revenue) +
+    ? '(' + millions(now.revenue) + ' − ' + millions(before.revenue) + ') ÷ ' + millions(before.revenue) +
       ' × 100 = ' + signed(growth, 1) + '% year over year.'
-    : 'Operating margin = operating income ÷ revenue. ' +
-      current.label + ': ' + millions(current.income) + ' ÷ ' + millions(current.revenue) + ' = ' + margin(current).toFixed(2) + '%. ' +
-      previous.label + ': ' + millions(previous.income) + ' ÷ ' + millions(previous.revenue) + ' = ' + margin(previous).toFixed(2) + '%. ' +
-      'Change: ' + margin(current).toFixed(2) + '% − ' + margin(previous).toFixed(2) + '% = ' + signed(change, 1) + ' percentage points.';
-  element('derived').hidden = !current.derived;
+    : hasMargin
+      ? 'Operating margin = operating income ÷ revenue. ' +
+        now.label + ': ' + millions(now.operating_income) + ' ÷ ' + millions(now.revenue) + ' = ' + margin(now).toFixed(2) + '%. ' +
+        before.label + ': ' + millions(before.operating_income) + ' ÷ ' + millions(before.revenue) + ' = ' + margin(before).toFixed(2) + '%. ' +
+        'Change: ' + margin(now).toFixed(2) + '% − ' + margin(before).toFixed(2) + '% = ' + signed(change, 1) + ' percentage points.'
+      : 'This company does not report operating income for both quarters in its SEC data ' +
+        '(common for banks, insurers and some conglomerates), so no operating margin is shown.';
+  element('derived').hidden = !(now.derived || before.derived);
 
   const sources = element('sources');
   sources.replaceChildren();
-  addSource(sources, 'Revenue, ' + current.label, current.revenueSource);
-  addSource(sources, 'Revenue, ' + previous.label, previous.revenueSource);
-  addSource(sources, 'Operating income, ' + current.label, current.incomeSource);
-  addSource(sources, 'Operating income, ' + previous.label, previous.incomeSource);
+  addSource(sources, 'Revenue, ' + now.label, now.revenue_source);
+  addSource(sources, 'Revenue, ' + before.label, before.revenue_source);
+  addSource(sources, 'Operating income, ' + now.label, now.operating_income_source);
+  addSource(sources, 'Operating income, ' + before.label, before.operating_income_source);
+  const all = secLinks(c.filings_link)[0];
+  if (all) {
+    const item = document.createElement('li');
+    item.append('All SEC filings of ' + c.name + ': ', secLink(all, 'EDGAR ↗'));
+    sources.append(item);
+  }
 }
 
-// 6. Download the CSV, fill the company picker, and draw the first company.
-async function start() {
-  try {
-    const response = await fetch('data/results.csv', { cache: 'no-cache' });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const rows = parseCsv(await response.text());
-    const tickers = [...new Set(rows.map(r => r.ticker))];
-    const picker = element('company');
-    for (const ticker of tickers) picker.add(new Option(ticker, ticker));
-    const fromLink = location.hash.slice(1).toUpperCase();     // e.g. .../verqel/#AAPL
-    if (tickers.includes(fromLink)) picker.value = fromLink;
+function showCompanies(data) {
+  companies = data.companies;
+  const picker = element('company');
+  picker.replaceChildren();
+  for (const c of companies) picker.add(new Option(c.ticker + (c.name ? ' · ' + c.name : ''), c.ticker));
 
-    const show = () => {
-      data = companyData(rows, picker.value);
-      history.replaceState(null, '', '#' + picker.value);
-      render();
-    };
-    picker.addEventListener('change', show);
-    for (const id of ['revenue', 'margin']) {
-      element(id).addEventListener('click', () => { metric = id; render(); });
-    }
-    show();
-  } catch (error) {
-    element('meta').textContent = '';
-    element('headline').textContent = 'Data could not be loaded.';
-    element('calculation').className = 'error';
-    element('calculation').textContent = 'Could not read data/results.csv (' + error.message +
-      '). If you opened this file directly, start a local web server instead.';
+  const select = () => {
+    const fromLink = decodeURIComponent(location.hash.slice(1)).toUpperCase();   // e.g. .../verqel/#AAPL
+    if (companies.some(c => c.ticker === fromLink)) picker.value = fromLink;
+    company = companies.find(c => c.ticker === picker.value) || companies[0];
+    renderCompany();
+  };
+  picker.addEventListener('change', () => { history.replaceState(null, '', '#' + picker.value); select(); });
+  window.addEventListener('hashchange', () => { select(); element('company-title').scrollIntoView(); });
+  for (const id of ['revenue', 'margin']) {
+    element(id).addEventListener('click', () => { metric = id; renderCompany(); });
   }
+  select();
+}
+
+// 4. Market scan
+function showScan(data) {
+  element('scan-title').textContent = data.title;
+  element('scan-intro').textContent = data.period_label + ' · Scanned ' + data.companies_scanned.toLocaleString('en-US') +
+    ' companies that reported quarterly revenue in US dollars; ' + data.companies_over_min_revenue.toLocaleString('en-US') +
+    ' had revenue over $10B. Showing the ' + data.rows.length + ' with the highest revenue growth (%) compared with the ' +
+    'same calendar quarter one year earlier (same revenue tag), highest first.';
+  element('scan-note').textContent = data.note + ' Operating margin = operating income ÷ revenue; — = not reported. ' +
+    'A parent company and its subsidiary can both appear when both file with the SEC.';
+  const body = element('scan');
+  body.replaceChildren();
+  data.rows.forEach((r, i) => {
+    const row = body.insertRow();
+    row.insertCell().textContent = i + 1;
+    const name = row.insertCell();
+    name.className = 'name';
+    name.textContent = r.company + (r.ticker ? ' (' + r.ticker + ')' : '');
+    row.insertCell().textContent = r.end;
+    cellWithSource(row, millions(r.revenue), r.revenue_source);
+    cellWithSource(row, millions(r.prior_revenue), r.prior_revenue_source);
+    row.insertCell().textContent = signed(r.revenue_growth_pct, 1) + '%';
+    if (isNumber(r.operating_margin_pct)) cellWithSource(row, r.operating_margin_pct.toFixed(1) + '%', r.operating_income_source);
+    else row.insertCell().textContent = '—';
+    const url = secLinks(r.filings_link)[0];
+    row.insertCell().append(url ? secLink(url, 'EDGAR ↗') : '—');
+  });
+}
+
+// 5. Load the three data files (each part of the page works on its own).
+async function start() {
+  const parts = [
+    ['what_changed.json', showChanges, 'changes'],
+    ['companies.json', showCompanies, 'headline'],
+    ['market_scan.json', showScan, 'scan-intro'],
+  ];
+  const results = await Promise.allSettled(parts.map(([name]) => loadJson(name)));
+  const times = [];
+  results.forEach((result, i) => {
+    const [name, show, place] = parts[i];
+    if (result.status === 'fulfilled') {
+      times.push(result.value.last_updated);
+      show(result.value);
+    } else {
+      element(place).className = 'error';
+      element(place).textContent = 'Could not read data/' + name + ' (' + result.reason.message +
+        '). If you opened this file directly, start a local web server instead.';
+    }
+  });
+  const latest = times.filter(Boolean).sort().pop();
+  const updated = element('updated');
+  updated.replaceChildren('Last updated: ');
+  const when = document.createElement('b');
+  when.textContent = latest ? formatUtc(latest) : 'unknown';
+  updated.append(when);
 }
 start();
 </script>

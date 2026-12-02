@@ -1,0 +1,35 @@
+{
+ "last_updated": "2026-12-02T22:00:53Z",
+ "days": 14,
+ "filings": [
+  {
+   "filed": "2026-11-30",
+   "form": "10-Q",
+   "description": "Quarterly report (10-Q)",
+   "period_end": "2026-10-31",
+   "link": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000174/0000104169-26-000174-index.htm",
+   "ticker": "WMT",
+   "name": "Walmart Inc."
+  },
+  {
+   "filed": "2026-11-20",
+   "form": "10-Q",
+   "description": "Quarterly report (10-Q)",
+   "period_end": "2026-11-01",
+   "link": "https://www.sec.gov/Archives/edgar/data/354950/000162828026075287/0001628280-26-075287-index.htm",
+   "ticker": "HD",
+   "name": "HOME DEPOT, INC."
+  },
+  {
+   "filed": "2026-11-19",
+   "form": "8-K",
+   "description": "Earnings release (8-K, Item 2.02)",
+   "period_end": null,
+   "link": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000168/0000104169-26-000168-index.htm",
+   "ticker": "WMT",
+   "name": "Walmart Inc."
+  }
+ ],
+ "source": "SEC EDGAR (data.sec.gov), official company filings",
+ "disclaimer": "VERQEL shows public financial data for research and education. It is not investment advice."
+}

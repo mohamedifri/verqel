@@ -26,6 +26,7 @@ It is not investment advice.
 import csv
 import gzip
 import json
+import math
 import os
 import sys
 import threading
@@ -86,6 +87,11 @@ ALLOWED_FORMS = {"10-Q", "10-K", "10-Q/A", "10-K/A"}
 
 DISCLAIMER = ("VERQEL shows public financial data for research and education. "
               "It is not investment advice.")
+
+# SEC Frames API: one figure for ALL companies in one calendar quarter (e.g. CY2026Q3).
+FRAME_URL = "https://data.sec.gov/api/xbrl/frames/us-gaap/{tag}/USD/{period}.json"
+EDGAR_COMPANY_URL = "https://www.sec.gov/edgar/browse/?CIK={cik}"
+CALENDAR_MONTHS = {1: "Jan–Mar", 2: "Apr–Jun", 3: "Jul–Sep", 4: "Oct–Dec"}
 
 
 class VerqelError(Exception):
@@ -193,6 +199,35 @@ def collect_periods(facts, tag, unit="USD"):
     return currency, periods
 
 
+def fiscal_year_anchor(periods):
+    """
+    (end date, fiscal year) of the newest full year reported in a 10-K, or None.
+
+    Each SEC record has a fiscal-year field ("fy") filled in by the company,
+    and in 10-Qs it is sometimes wrong (e.g. Oracle's Q1 FY2027 10-Q says 2026).
+    The 10-K's own year is reliable, so quarter labels are counted from it.
+    """
+    annual = [(end, recs["oldest"]["fy"]) for (start, end), recs in periods.items()
+              if 350 <= length_in_days(start, end) <= 380 and recs["oldest"].get("fp") == "FY"
+              and recs["oldest"].get("fy")]
+    return max(annual) if annual else None
+
+
+def fiscal_year_of(end, anchor, reported_fy):
+    """
+    Fiscal year of a period ending on `end`, counted from the 10-K anchor:
+    a quarter that ends up to 10 days after the 10-K's year end is in that
+    fiscal year; one that ends later is in the next one, and so on.
+    (10 days allows for 52/53-week years.) Without an anchor, use the
+    company's own fiscal-year field.
+    """
+    if anchor is None:
+        return reported_fy
+    anchor_end, anchor_fy = anchor
+    days_after = (to_date(end) - to_date(anchor_end)).days
+    return anchor_fy + math.ceil((days_after - 10) / 365.25)
+
+
 def build_quarters(periods, cik, derive_q4=True):
     """
     Return {end date: quarter} for every quarter we can find.
@@ -204,6 +239,7 @@ def build_quarters(periods, cik, derive_q4=True):
     subtracted like that, because the number of shares changes during the year.
     """
     quarters = {}
+    anchor = fiscal_year_anchor(periods)
 
     # a) Quarters reported directly (80 to 100 days long).
     for (start, end), recs in periods.items():
@@ -215,7 +251,7 @@ def build_quarters(periods, cik, derive_q4=True):
                 "end": end,
                 "value": recs["newest"]["val"],
                 "quarter": quarter_name,
-                "fiscal_year": oldest["fy"],
+                "fiscal_year": fiscal_year_of(end, anchor, oldest["fy"]),
                 "source": filing_link(cik, recs["newest"]["accn"]),
                 "derived": False,
             }
@@ -234,7 +270,7 @@ def build_quarters(periods, cik, derive_q4=True):
                     "end": end,
                     "value": year["newest"]["val"] - nine["newest"]["val"],
                     "quarter": "Q4",
-                    "fiscal_year": year["oldest"]["fy"],
+                    "fiscal_year": fiscal_year_of(end, anchor, year["oldest"]["fy"]),
                     "source": (filing_link(cik, year["newest"]["accn"]) + " minus "
                                + filing_link(cik, nine["newest"]["accn"])),
                     "derived": True,
@@ -257,6 +293,7 @@ def build_quarters_from_ytd(periods, cik):
             by_start.setdefault(start, []).append((end, recs))
 
     quarters = {}
+    anchor = fiscal_year_anchor(periods)
     for start, items in by_start.items():
         items.sort(key=lambda item: item[0])
         previous_end, previous = None, None
@@ -275,7 +312,7 @@ def build_quarters_from_ytd(periods, cik):
                 "end": end,
                 "value": recs["newest"]["val"] - (previous["newest"]["val"] if previous else 0),
                 "quarter": "Q4" if fp == "FY" else fp,
-                "fiscal_year": recs["oldest"]["fy"],
+                "fiscal_year": fiscal_year_of(end, anchor, recs["oldest"]["fy"]),
                 "source": source,
                 "derived": previous is not None,
             })
@@ -373,50 +410,195 @@ def same_quarter_last_year(quarter_ends, latest_end):
 
 
 # ---------------------------------------------------------------------------
-# 5. Analysing one company
+# 5. The calculations (tested in tests/test_calculations.py)
+# ---------------------------------------------------------------------------
+
+def growth_pct(new, old):
+    """Growth in %: (new - old) / |old| x 100. None if a figure is missing or old is 0."""
+    if new is None or old in (None, 0):
+        return None
+    return (new - old) / abs(old) * 100
+
+
+def margin_pct(income, revenue):
+    """Margin in %: income / revenue x 100. None if a figure is missing or revenue is not positive."""
+    if income is None or revenue is None or revenue <= 0:
+        return None
+    return income / revenue * 100
+
+
+def margin_change_pp(new_margin, old_margin):
+    """Change in percentage points (pp), e.g. 30% -> 25% is -5 pp. None if a margin is missing."""
+    if new_margin is None or old_margin is None:
+        return None
+    return new_margin - old_margin
+
+
+def compare_latest(facts, cik):
+    """
+    Compare the latest quarter with the same quarter one year earlier.
+
+    Return a dict with "current" and "previous" quarters (dates, label,
+    revenue, operating income, margin, source links), the revenue growth %
+    and the operating margin change in pp. Operating income is optional
+    (banks usually do not report it); if it is missing those figures are None.
+    """
+    revenue_tag, currency, revenue = revenue_quarters(facts, cik)
+    op_currency, op_periods = collect_periods(facts, OPERATING_INCOME_TAG)
+    operating = build_quarters(op_periods, cik) if op_currency == currency else {}
+
+    latest_end = max(revenue)
+    prior_end = same_quarter_last_year(revenue, latest_end)
+    if prior_end is None:
+        raise VerqelError(f"The same quarter one year before {latest_end} was not found.")
+
+    def quarter(end):
+        rev, op = revenue[end], operating.get(end)
+        income = op["value"] if op else None
+        return {
+            "start": rev["start"],
+            "end": end,
+            "derived": rev["derived"] or bool(op and op["derived"]),
+            "revenue": rev["value"],
+            "revenue_source": rev["source"],
+            "operating_income": income,
+            "operating_income_source": op["source"] if op else None,
+            "operating_margin_pct": margin_pct(income, rev["value"]),
+        }
+
+    current, previous = quarter(latest_end), quarter(prior_end)
+    # The label comes from the latest quarter, e.g. "Q3 FY2027" -> "Q3 FY2026".
+    latest = revenue[latest_end]
+    current["label"] = f"{latest['quarter']} FY{latest['fiscal_year']}"
+    previous["label"] = f"{latest['quarter']} FY{latest['fiscal_year'] - 1}"
+    return {
+        "revenue_tag": revenue_tag,
+        "currency": currency,
+        "current": current,
+        "previous": previous,
+        "revenue_growth_pct": growth_pct(current["revenue"], previous["revenue"]),
+        "margin_change_pp": margin_change_pp(current["operating_margin_pct"],
+                                             previous["operating_margin_pct"]),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 6. Market scan (SEC Frames API: one figure for all companies at once)
+# ---------------------------------------------------------------------------
+
+def ended_calendar_quarters(today, count):
+    """Calendar quarters that have already ended, newest first: ['CY2026Q3', 'CY2026Q2', ...]."""
+    year, quarter = today.year, (today.month - 1) // 3 + 1      # the current, unfinished quarter
+    periods = []
+    for _ in range(count):
+        quarter -= 1
+        if quarter == 0:
+            year, quarter = year - 1, 4
+        periods.append(f"CY{year}Q{quarter}")
+    return periods
+
+
+def period_label(period):
+    """'CY2026Q3' -> 'CY2026Q3 (Jul–Sep 2026)'."""
+    return f"{period} ({CALENDAR_MONTHS[int(period[-1])]} {period[2:6]})"
+
+
+def year_earlier(period):
+    """'CY2026Q3' -> 'CY2025Q3'."""
+    return f"CY{int(period[2:6]) - 1}Q{period[-1]}"
+
+
+def fetch_frame(tag, period):
+    """One figure (tag) for ALL companies in one calendar quarter. [] if the SEC has none."""
+    try:
+        return fetch_json(FRAME_URL.format(tag=tag, period=period)).get("data", [])
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return []
+        raise
+
+
+def frame_coverage(get_frame, period):
+    """How many companies reported revenue (the two most used tags) for a calendar quarter."""
+    return len({e["cik"] for tag in REVENUE_TAGS[:2] for e in get_frame(tag, period)})
+
+
+def well_covered_period(periods, coverage):
+    """
+    The newest quarter whose coverage is at least 80% of the largest one.
+    (The newest quarter is often incomplete, and Q4 is thin because most
+    companies report Q4 only inside a full-year 10-K.)
+    `coverage` is a function: period -> number of companies.
+    """
+    counts = {p: coverage(p) for p in periods}
+    largest = max(counts.values()) or 1
+    return next(p for p in periods if counts[p] >= 0.8 * largest)
+
+
+def scan_frames(period, get_frame, tickers_table):
+    """
+    One row (dict) per company that reported revenue in USD for `period`.
+    `get_frame(tag, period)` returns a Frames API list (the web app passes
+    a cached version). Revenue growth compares the SAME revenue tag with the
+    same calendar quarter one year earlier.
+    """
+    def by_cik(tag, p):
+        return {e["cik"]: e for e in get_frame(tag, p)}
+
+    revenue = {}
+    for tag in REVENUE_TAGS:                 # first tag in this order wins
+        for entry in get_frame(tag, period):
+            revenue.setdefault(entry["cik"], dict(entry, tag=tag))
+    prior = {tag: by_cik(tag, year_earlier(period)) for tag in REVENUE_TAGS}
+    operating = by_cik(OPERATING_INCOME_TAG, period)
+    net = by_cik(NET_INCOME_TAG, period)
+    tickers = {}
+    for row in tickers_table.values():
+        tickers.setdefault(row["cik_str"], row["ticker"])
+
+    rows = []
+    for cik, rev in revenue.items():
+        def same_period(entry):
+            return entry if entry and entry["end"] == rev["end"] else None
+
+        def link(entry):
+            return filing_link(cik, entry["accn"]) if entry else None
+
+        op, ni = same_period(operating.get(cik)), same_period(net.get(cik))
+        before = prior[rev["tag"]].get(cik)
+        rows.append({
+            "company": rev["entityName"],
+            "ticker": tickers.get(cik, ""),
+            "cik": f"{cik:010d}",
+            "start": rev.get("start", ""),
+            "end": rev["end"],
+            "revenue": rev["val"],
+            "operating_income": op["val"] if op else None,
+            "operating_margin_pct": margin_pct(op["val"] if op else None, rev["val"]),
+            "net_income": ni["val"] if ni else None,
+            "prior_end": before["end"] if before else None,
+            "prior_revenue": before["val"] if before else None,
+            "revenue_growth_pct": growth_pct(rev["val"], before["val"]) if before else None,
+            "revenue_tag": rev["tag"],
+            "revenue_source": link(rev),
+            "prior_revenue_source": link(before),
+            "operating_income_source": link(op),
+            "net_income_source": link(ni),
+            "filings_link": EDGAR_COMPANY_URL.format(cik=f"{cik:010d}"),
+        })
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# 7. Analysing one company (command line)
 # ---------------------------------------------------------------------------
 
 def analyse(ticker, tickers_table):
     """Download, compare and print one company. Return the rows for the CSV."""
     cik, name = find_company(ticker, tickers_table)
     facts = fetch_json(FACTS_URL.format(cik=f"{cik:010d}"))
-
-    revenue_tag, currency, revenue = revenue_quarters(facts, cik)
-    op_currency, op_periods = collect_periods(facts, OPERATING_INCOME_TAG)
-    operating = build_quarters(op_periods, cik)
-    if not operating:
-        raise VerqelError("No quarterly operating income was found in the SEC data.")
-    if op_currency != currency:
-        raise VerqelError(f"Revenue is in {currency} but operating income is in {op_currency}.")
-
-    # Only use quarters where we have BOTH revenue and operating income.
-    common_ends = sorted(set(revenue) & set(operating))
-    if not common_ends:
-        raise VerqelError("Revenue and operating income have no quarter in common.")
-    latest_end = common_ends[-1]
-    prior_end = same_quarter_last_year(common_ends, latest_end)
-    if prior_end is None:
-        raise VerqelError(f"The same quarter one year before {latest_end} was not found.")
-
-    now_rev, old_rev = revenue[latest_end], revenue[prior_end]
-    now_op, old_op = operating[latest_end], operating[prior_end]
-
-    # The label comes from the latest quarter, e.g. "Q3 FY2027" -> "Q3 FY2026".
-    now_label = f"{now_rev['quarter']} FY{now_rev['fiscal_year']}"
-    old_label = f"{now_rev['quarter']} FY{now_rev['fiscal_year'] - 1}"
-    if now_rev["derived"]:
-        now_label += " (derived: full year minus 9 months)"
-        old_label += " (derived: full year minus 9 months)"
-
-    # The calculations.
-    revenue_growth = (now_rev["value"] - old_rev["value"]) / abs(old_rev["value"]) * 100
-    now_margin = now_op["value"] / now_rev["value"] * 100
-    old_margin = old_op["value"] / old_rev["value"] * 100
-    margin_change = now_margin - old_margin
-
-    print_summary(ticker, name, cik, revenue_tag, currency, now_label, old_label,
-                  now_rev, old_rev, now_op, old_op,
-                  now_margin, old_margin, revenue_growth, margin_change)
+    result = compare_latest(facts, cik)
+    print_summary(ticker, name, cik, result)
 
     # Warn if newer results were already announced in an 8-K press release.
     # This check is extra information, so a problem here should not stop the run.
@@ -431,22 +613,34 @@ def analyse(ticker, tickers_table):
               "not yet in the structured SEC data.")
         print(f"         {release_link}")
 
+    now, old, currency = result["current"], result["previous"], result["currency"]
+
     def period(q):
         return f"{q['start']} to {q['end']}"
 
-    comparison = f"{period(now_rev)} vs {period(old_rev)}"
+    def fiscal_label(q):
+        return q["label"] + (" (derived: full year minus 9 months)" if q["derived"] else "")
+
+    comparison = f"{period(now)} vs {period(old)}"
+    labels = f"{fiscal_label(now)} vs {fiscal_label(old)}"
     rows = [
-        [ticker, "Revenue", period(now_rev), now_label, currency, now_rev["value"], now_rev["source"]],
-        [ticker, "Revenue", period(old_rev), old_label, currency, old_rev["value"], old_rev["source"]],
-        [ticker, "Operating income", period(now_op), now_label, currency, now_op["value"], now_op["source"]],
-        [ticker, "Operating income", period(old_op), old_label, currency, old_op["value"], old_op["source"]],
-        [ticker, "Revenue growth YoY (%)", comparison, f"{now_label} vs {old_label}",
-         "%", round(revenue_growth, 2), "calculated from the revenue rows above"],
-        [ticker, "Operating margin change (percentage points)", comparison,
-         f"{now_label} vs {old_label}", "pp", round(margin_change, 2),
-         "calculated from the revenue and operating income rows above"],
+        [ticker, "Revenue", period(now), fiscal_label(now), currency, now["revenue"], now["revenue_source"]],
+        [ticker, "Revenue", period(old), fiscal_label(old), currency, old["revenue"], old["revenue_source"]],
     ]
-    # Save the 8-K warning too, so the website can show it.
+    if now["operating_income"] is not None and old["operating_income"] is not None:
+        rows += [
+            [ticker, "Operating income", period(now), fiscal_label(now), currency,
+             now["operating_income"], now["operating_income_source"]],
+            [ticker, "Operating income", period(old), fiscal_label(old), currency,
+             old["operating_income"], old["operating_income_source"]],
+        ]
+    rows.append([ticker, "Revenue growth YoY (%)", comparison, labels, "%",
+                 round(result["revenue_growth_pct"], 2), "calculated from the revenue rows above"])
+    if result["margin_change_pp"] is not None:
+        rows.append([ticker, "Operating margin change (percentage points)", comparison, labels, "pp",
+                     round(result["margin_change_pp"], 2),
+                     "calculated from the revenue and operating income rows above"])
+    # Save the 8-K warning too.
     if release:
         rows.append([ticker, "Newer 8-K earnings release", release_date,
                      "Not yet in the structured SEC data", "", "", release_link])
@@ -454,34 +648,43 @@ def analyse(ticker, tickers_table):
 
 
 def millions(value):
-    return f"{value / 1_000_000:,.0f}"
+    return "not reported" if value is None else f"{value / 1_000_000:,.0f}"
 
 
-def print_summary(ticker, name, cik, revenue_tag, currency, now_label, old_label,
-                  now_rev, old_rev, now_op, old_op,
-                  now_margin, old_margin, revenue_growth, margin_change):
+def percent(value, sign=False, suffix="%"):
+    if value is None:
+        return "not reported"
+    return f"{value:+.1f}{suffix}" if sign else f"{value:.1f}{suffix}"
+
+
+def print_summary(ticker, name, cik, result):
+    now, old = result["current"], result["previous"]
     line = "=" * 72
     print(line)
     print(f"{name} ({ticker})   SEC CIK {cik:010d}")
-    print(f"Latest quarter : {now_label}   {now_rev['start']} to {now_rev['end']}")
-    print(f"Compared with  : {old_label}   {old_rev['start']} to {old_rev['end']}")
+    print(f"Latest quarter : {now['label']}   {now['start']} to {now['end']}"
+          + ("   (derived: full year minus 9 months)" if now["derived"] else ""))
+    print(f"Compared with  : {old['label']}   {old['start']} to {old['end']}")
     print("                 (the same quarter one year earlier)")
     print("-" * 72)
-    print(f"{'In ' + currency + ' millions':<28}{'Latest':>20}{'Year earlier':>20}")
-    print(f"{'Revenue':<28}{millions(now_rev['value']):>20}{millions(old_rev['value']):>20}")
-    print(f"{'Operating income':<28}{millions(now_op['value']):>20}{millions(old_op['value']):>20}")
-    print(f"{'Operating margin':<28}{now_margin:>19.1f}%{old_margin:>19.1f}%")
+    print(f"{'In ' + result['currency'] + ' millions':<28}{'Latest':>20}{'Year earlier':>20}")
+    print(f"{'Revenue':<28}{millions(now['revenue']):>20}{millions(old['revenue']):>20}")
+    print(f"{'Operating income':<28}{millions(now['operating_income']):>20}"
+          f"{millions(old['operating_income']):>20}")
+    print(f"{'Operating margin':<28}{percent(now['operating_margin_pct']):>20}"
+          f"{percent(old['operating_margin_pct']):>20}")
     print("-" * 72)
-    print(f"Revenue growth, year over year : {revenue_growth:+.1f}%")
-    print(f"Operating margin change        : {margin_change:+.1f} percentage points")
-    print(f"Revenue XBRL tag used          : {revenue_tag}")
-    print(f"Source (latest quarter)        : {now_rev['source']}")
-    if old_rev["source"] != now_rev["source"]:
-        print(f"Source (year earlier)          : {old_rev['source']}")
+    print(f"Revenue growth, year over year : {percent(result['revenue_growth_pct'], sign=True)}")
+    print(f"Operating margin change        : "
+          f"{percent(result['margin_change_pp'], sign=True, suffix=' percentage points')}")
+    print(f"Revenue XBRL tag used          : {result['revenue_tag']}")
+    print(f"Source (latest quarter)        : {now['revenue_source']}")
+    if old["revenue_source"] != now["revenue_source"]:
+        print(f"Source (year earlier)          : {old['revenue_source']}")
 
 
 # ---------------------------------------------------------------------------
-# 6. Saving to data/results.csv
+# 8. Saving to data/results.csv
 # ---------------------------------------------------------------------------
 
 def save_rows(new_rows, tickers_done):
@@ -500,7 +703,7 @@ def save_rows(new_rows, tickers_done):
 
 
 # ---------------------------------------------------------------------------
-# 7. The main program
+# 9. The main program
 # ---------------------------------------------------------------------------
 
 def main():

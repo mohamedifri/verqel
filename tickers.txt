@@ -1,0 +1,36 @@
+# Companies on the public VERQEL site, one ticker per line.
+# Edit this list freely: add or remove a line, then save.
+# Lines starting with # are ignored. Use BRK.B (or BRK-B) for share classes.
+#
+# Starting list: about the 30 largest US companies by market value
+# (an approximate list chosen in December 2026; it is not updated automatically).
+NVDA
+AAPL
+MSFT
+GOOGL
+AMZN
+META
+AVGO
+TSLA
+BRK.B
+ORCL
+JPM
+WMT
+LLY
+V
+MA
+NFLX
+XOM
+JNJ
+PLTR
+COST
+ABBV
+HD
+BAC
+AMD
+PG
+UNH
+GE
+CVX
+KO
+CSCO

@@ -35,10 +35,9 @@ import verqel
 
 QUARTERS_TO_SHOW = 8
 CACHE_SECONDS = 60 * 60          # keep SEC answers for 1 hour
-EDGAR_COMPANY_URL = "https://www.sec.gov/edgar/browse/?CIK={cik}"
+EDGAR_COMPANY_URL = verqel.EDGAR_COMPANY_URL
 TICKER_PATTERN = re.compile(r"[A-Z0-9.\-]{1,10}")
 CSV_NOTICE = "Data: SEC EDGAR (data.sec.gov). " + verqel.DISCLAIMER
-FRAME_URL = "https://data.sec.gov/api/xbrl/frames/us-gaap/{tag}/USD/{period}.json"
 FRAME_CACHE_SECONDS = 24 * 60 * 60   # keep Frames answers for 24 hours
 SCANNER_TOP = 50
 
@@ -72,12 +71,7 @@ def sec_json(url):
 def sec_frame(tag, period):
     """One figure (tag) for ALL companies in one calendar quarter, e.g. CY2026Q3.
     One request per tag and quarter, kept for 24 hours. [] if the SEC has none."""
-    try:
-        return verqel.fetch_json(FRAME_URL.format(tag=tag, period=period)).get("data", [])
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return []
-        raise
+    return verqel.fetch_frame(tag, period)
 
 
 # ---------------------------------------------------------------------------
@@ -89,10 +83,7 @@ def links_of(quarter):
     return quarter["source"].split(" minus ") if quarter else []
 
 
-def growth_pct(new, old):
-    if new is None or old in (None, 0):
-        return None
-    return (new - old) / abs(old) * 100
+growth_pct = verqel.growth_pct     # (new - old) / |old| x 100, shared with the nightly site build
 
 
 def collect_metrics(facts, cik):
@@ -657,92 +648,44 @@ def render_compare():
 # 6. Market scanner view (SEC Frames API: one figure for all companies at once)
 # ---------------------------------------------------------------------------
 
-MONTHS = {1: "Jan–Mar", 2: "Apr–Jun", 3: "Jul–Sep", 4: "Oct–Dec"}
-
-
-def ended_calendar_quarters(today, count):
-    """Calendar quarters that have already ended, newest first: ['CY2026Q3', 'CY2026Q2', ...]."""
-    year, quarter = today.year, (today.month - 1) // 3 + 1      # the current, unfinished quarter
-    periods = []
-    for _ in range(count):
-        quarter -= 1
-        if quarter == 0:
-            year, quarter = year - 1, 4
-        periods.append(f"CY{year}Q{quarter}")
-    return periods
-
-
-def period_label(period):
-    return f"{period} ({MONTHS[int(period[-1])]} {period[2:6]})"
-
-
-def year_earlier(period):
-    return f"CY{int(period[2:6]) - 1}Q{period[-1]}"
-
-
 @st.cache_data(ttl=FRAME_CACHE_SECONDS, show_spinner=False)
 def coverage(period):
-    """How many companies reported revenue (the two most used tags) for a calendar quarter."""
-    return len({e["cik"] for tag in verqel.REVENUE_TAGS[:2] for e in sec_frame(tag, period)})
-
-
-def default_period(periods):
-    """The newest quarter whose coverage is at least 80% of the largest recent one.
-    (The newest quarter is often incomplete, and Q4 is thin because most
-    companies report Q4 only inside a full-year 10-K.)"""
-    counts = {p: coverage(p) for p in periods}
-    largest = max(counts.values()) or 1
-    return next(p for p in periods if counts[p] >= 0.8 * largest)
+    """How many companies reported revenue for a calendar quarter (kept for 24 hours)."""
+    return verqel.frame_coverage(sec_frame, period)
 
 
 @st.cache_data(ttl=FRAME_CACHE_SECONDS, show_spinner=False)
 def scan(period):
-    """One row per company that reported revenue for `period`, with sources."""
-    by_cik = lambda tag, p: {e["cik"]: e for e in sec_frame(tag, p)}
-    revenue = {}
-    for tag in verqel.REVENUE_TAGS:                 # first tag in this order wins (as in verqel.py)
-        for entry in sec_frame(tag, period):
-            revenue.setdefault(entry["cik"], dict(entry, tag=tag))
-    prior = {tag: by_cik(tag, year_earlier(period)) for tag in verqel.REVENUE_TAGS}
-    operating = by_cik(verqel.OPERATING_INCOME_TAG, period)
-    net = by_cik(verqel.NET_INCOME_TAG, period)
-    tickers = {}
-    for row in sec_json(verqel.TICKERS_URL).values():
-        tickers.setdefault(row["cik_str"], row["ticker"])
-
-    rows = []
-    for cik, rev in revenue.items():
-        same_period = lambda entry: entry if entry and entry["end"] == rev["end"] else None
-        op, ni = same_period(operating.get(cik)), same_period(net.get(cik))
-        before = prior[rev["tag"]].get(cik)                 # same revenue tag, one year earlier
-        link = lambda entry: verqel.filing_link(cik, entry["accn"]) if entry else None
-        rows.append({
-            "Company": rev["entityName"],
-            "Ticker": tickers.get(cik, ""),
-            "CIK": f"{cik:010d}",
-            "Period start": rev.get("start", ""),
-            "Quarter end": rev["end"],
-            "Revenue (USD)": rev["val"],
-            "Operating income (USD)": op["val"] if op else None,
-            "Operating margin (%)": op["val"] / rev["val"] * 100 if op and rev["val"] > 0 else None,
-            "Net income (USD)": ni["val"] if ni else None,
-            "Revenue growth YoY (%)": growth_pct(rev["val"], before["val"]) if before else None,
-            "Revenue tag": rev["tag"],
-            "Revenue source": link(rev),
-            "Year-earlier revenue source": link(before),
-            "Operating income source": link(op),
-            "Net income source": link(ni),
-            "SEC filings": EDGAR_COMPANY_URL.format(cik=f"{cik:010d}"),
-            "Notice": CSV_NOTICE,
-        })
-    return pd.DataFrame(rows)
+    """One row per company that reported revenue for `period`, with sources.
+    The calculations are in verqel.scan_frames (shared with the nightly site build)."""
+    rows = verqel.scan_frames(period, sec_frame, sec_json(verqel.TICKERS_URL))
+    return pd.DataFrame([{
+        "Company": r["company"],
+        "Ticker": r["ticker"],
+        "CIK": r["cik"],
+        "Period start": r["start"],
+        "Quarter end": r["end"],
+        "Revenue (USD)": r["revenue"],
+        "Operating income (USD)": r["operating_income"],
+        "Operating margin (%)": r["operating_margin_pct"],
+        "Net income (USD)": r["net_income"],
+        "Revenue growth YoY (%)": r["revenue_growth_pct"],
+        "Revenue tag": r["revenue_tag"],
+        "Revenue source": r["revenue_source"],
+        "Year-earlier revenue source": r["prior_revenue_source"],
+        "Operating income source": r["operating_income_source"],
+        "Net income source": r["net_income_source"],
+        "SEC filings": r["filings_link"],
+        "Notice": CSV_NOTICE,
+    } for r in rows])
 
 
 def render_scanner():
-    periods = ended_calendar_quarters(date.today(), 8)
+    periods = verqel.ended_calendar_quarters(date.today(), 8)
     with st.spinner("Checking which recent quarters have good coverage…"):
-        default = default_period(periods[:5])
-    period = st.selectbox("Calendar quarter", periods, index=periods.index(default), format_func=period_label,
+        default = verqel.well_covered_period(periods[:5], coverage)
+    period = st.selectbox("Calendar quarter", periods, index=periods.index(default),
+                          format_func=verqel.period_label,
                           help="Default: the newest quarter with good coverage.")
     st.caption("Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to "
                "the calendar quarter, which can differ from its fiscal quarter (see Quarter end). Companies "
