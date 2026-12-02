@@ -10,3 +10,4 @@ Founded and led by Mohamed Ifri. Every figure in VERQEL is checked against its o
 | 2 Dec 2026 | Added the SEC data engine | Added the SEC data engine (verqel.py); tested on NVDA, AAPL, MSFT and checked the figures against the filings. |
 | 2 Dec 2026 | Connected the live site to the SEC data | Connected the live site to the SEC data (company picker for NVDA, AAPL, MSFT). |
 | 2 Dec 2026 | Added a private research app | Added a private research app: type any US ticker to see 8 quarters of SEC data. |
+| 3 Dec 2026 | Added Compare mode | Added Compare mode: operating margin and revenue growth for 2-4 companies over 8 quarters, with CSV export. |
