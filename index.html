@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VERQEL · NVIDIA research brief</title>
+<style>
+* { box-sizing: border-box }
+:root { color-scheme: dark; --mint: #9de8c9; --muted: #b0bdb9; --edge: #364846 }
+body { margin:0; background:#101918; color:#f2f3ed; font:16px/1.55 Inter,system-ui,sans-serif }
+main { max-width:900px; margin:auto; padding:32px clamp(18px,5vw,50px) 60px }
+header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--edge); padding-bottom:18px; gap:1em }
+strong { letter-spacing:.16em } header span, small, .meta { color:var(--muted) }
+h1 { margin:12px 0 14px; font:500 clamp(35px,6vw,62px)/1.06 Georgia,serif; max-width:700px }
+h2 { font-size:20px } .meta { margin-top:35px }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:28px 0 }
+button { text-align:left; color:inherit; background:#172422; border:1px solid var(--edge); border-radius:12px; padding:20px; cursor:pointer; font:inherit }
+button[aria-pressed=true] { border-color:var(--mint); background:#20332d }
+button b { display:block; color:var(--mint); font:500 clamp(27px,4vw,40px)/1.35 Georgia,serif }
+button:focus-visible,a:focus-visible { outline:3px solid #fff; outline-offset:4px }
+section { border-top:1px solid var(--edge); padding-top:8px }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+td,th { text-align:right; border-bottom:1px solid var(--edge); padding:10px 4px }
+th:first-child { text-align:left } a { color:var(--mint) }
+@media(max-width:550px){main{padding-top:18px}.grid{gap:8px}button{padding:12px}header span,table{font-size:14px}}
+</style>
+<main>
+<header><strong>VERQEL</strong><span>Historical research brief</span></header>
+<p class="meta">NVIDIA · Q1 FY2026 compared with Q1 FY2025</p>
+<h1>Revenue rose. Operating margin fell.</h1>
+<p>How much of each revenue dollar became operating income? Select a change to inspect the figures and calculation.</p>
+<div class="grid">
+<button id="revenue" aria-pressed="true" aria-controls="evidence">Revenue growth<b id="growth"></b></button>
+<button id="margin" aria-pressed="false" aria-controls="evidence">Operating margin change<b id="change"></b></button>
+</div>
+<section id="evidence" aria-live="polite">
+<h2 id="heading"></h2>
+<table><thead><tr><th scope="col">GAAP figures</th><th scope="col">Q1 FY2025</th><th scope="col">Q1 FY2026</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="calculation"></p>
+<a id="source" target="_blank" rel="noopener noreferrer">Open the figures in NVIDIA’s results ↗</a>
+<p><small>Historical snapshot · USD millions · Fiscal quarters · pp = percentage points</small></p>
+<p><small>VERQEL shows public financial data for research and education. It is not investment advice.</small></p>
+</section>
+</main>
+<script>
+const previous = { revenue: 26044, income: 16909 };
+const current = { revenue: 44062, income: 21638 };
+const filing = 'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-first-quarter-fiscal-2026';
+const amount = value => value.toLocaleString('en-US');
+const margin = period => 100 * period.income / period.revenue;
+const growth = 100 * (current.revenue / previous.revenue - 1);
+const change = margin(current) - margin(previous);
+const element = id => document.getElementById(id);
+element('growth').textContent = '+' + growth.toFixed(1) + '%';
+element('change').textContent = change.toFixed(1) + ' pp';
+function selectMetric(metric) {
+  const revenueSelected = metric === 'revenue';
+  for (const id of ['margin', 'revenue']) {
+    element(id).setAttribute('aria-pressed', String(id === metric));
+  }
+  element('heading').textContent = revenueSelected ? 'Evidence for revenue growth' : 'Evidence for operating margin';
+  const figures = [['Revenue', amount(previous.revenue), amount(current.revenue)]];
+  if (!revenueSelected) {
+    figures.push(['Operating income', amount(previous.income), amount(current.income)]);
+    figures.push(['Operating margin', margin(previous).toFixed(2) + '%', margin(current).toFixed(2) + '%']);
+  }
+  element('rows').replaceChildren();
+  for (const [name, before, after] of figures) {
+    const row = element('rows').insertRow();
+    const header = document.createElement('th');
+    header.scope = 'row';
+    header.textContent = name;
+    row.append(header);
+    row.insertCell().textContent = before;
+    row.insertCell().textContent = after;
+  }
+  element('calculation').textContent = revenueSelected
+    ? '(' + amount(current.revenue) + ' ÷ ' + amount(previous.revenue) + ' − 1) × 100 = ' + growth.toFixed(1) + '% year over year.'
+    : 'Divide GAAP operating income by revenue in each quarter. Subtract the prior margin from the current margin to get ' + change.toFixed(1) + ' percentage points.';
+  element('source').href = filing + '#:~:text=' + (revenueSelected ? '44%2C062' : '21%2C638');
+}
+for (const id of ['revenue', 'margin']) {
+  element(id).addEventListener('click', () => selectMetric(id));
+}
+selectMetric('revenue');
+</script>
+</html>
