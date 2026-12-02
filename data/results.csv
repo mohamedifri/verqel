@@ -1,0 +1,19 @@
+ticker,metric,period,fiscal_label,currency,value,source_link
+NVDA,Revenue,2026-04-27 to 2026-07-26,Q2 FY2027,USD,96221000000,https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.htm
+NVDA,Revenue,2025-04-28 to 2025-07-27,Q2 FY2026,USD,46743000000,https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.htm
+NVDA,Operating income,2026-04-27 to 2026-07-26,Q2 FY2027,USD,63734000000,https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.htm
+NVDA,Operating income,2025-04-28 to 2025-07-27,Q2 FY2026,USD,28440000000,https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.htm
+NVDA,Revenue growth YoY (%),2026-04-27 to 2026-07-26 vs 2025-04-28 to 2025-07-27,Q2 FY2027 vs Q2 FY2026,%,105.85,calculated from the revenue rows above
+NVDA,Operating margin change (percentage points),2026-04-27 to 2026-07-26 vs 2025-04-28 to 2025-07-27,Q2 FY2027 vs Q2 FY2026,pp,5.39,calculated from the revenue and operating income rows above
+AAPL,Revenue,2026-06-28 to 2026-09-26,Q4 FY2026 (derived: full year minus 9 months),USD,114477000000,https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm minus https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/0000320193-26-000020-index.htm
+AAPL,Revenue,2025-06-29 to 2025-09-27,Q4 FY2025 (derived: full year minus 9 months),USD,102466000000,https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm minus https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/0000320193-26-000020-index.htm
+AAPL,Operating income,2026-06-28 to 2026-09-26,Q4 FY2026 (derived: full year minus 9 months),USD,35631000000,https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm minus https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/0000320193-26-000020-index.htm
+AAPL,Operating income,2025-06-29 to 2025-09-27,Q4 FY2025 (derived: full year minus 9 months),USD,32427000000,https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm minus https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/0000320193-26-000020-index.htm
+AAPL,Revenue growth YoY (%),2026-06-28 to 2026-09-26 vs 2025-06-29 to 2025-09-27,Q4 FY2026 (derived: full year minus 9 months) vs Q4 FY2025 (derived: full year minus 9 months),%,11.72,calculated from the revenue rows above
+AAPL,Operating margin change (percentage points),2026-06-28 to 2026-09-26 vs 2025-06-29 to 2025-09-27,Q4 FY2026 (derived: full year minus 9 months) vs Q4 FY2025 (derived: full year minus 9 months),pp,-0.52,calculated from the revenue and operating income rows above
+MSFT,Revenue,2026-07-01 to 2026-09-30,Q1 FY2027,USD,92279000000,https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/0001193125-26-436133-index.htm
+MSFT,Revenue,2025-07-01 to 2025-09-30,Q1 FY2026,USD,77673000000,https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/0001193125-26-436133-index.htm
+MSFT,Operating income,2026-07-01 to 2026-09-30,Q1 FY2027,USD,45915000000,https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/0001193125-26-436133-index.htm
+MSFT,Operating income,2025-07-01 to 2025-09-30,Q1 FY2026,USD,37961000000,https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/0001193125-26-436133-index.htm
+MSFT,Revenue growth YoY (%),2026-07-01 to 2026-09-30 vs 2025-07-01 to 2025-09-30,Q1 FY2027 vs Q1 FY2026,%,18.8,calculated from the revenue rows above
+MSFT,Operating margin change (percentage points),2026-07-01 to 2026-09-30 vs 2025-07-01 to 2025-09-30,Q1 FY2027 vs Q1 FY2026,pp,0.88,calculated from the revenue and operating income rows above
