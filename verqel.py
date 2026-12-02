@@ -346,6 +346,10 @@ def analyse(ticker, tickers_table):
          f"{now_label} vs {old_label}", "pp", round(margin_change, 2),
          "calculated from the revenue and operating income rows above"],
     ]
+    # Save the 8-K warning too, so the website can show it.
+    if release:
+        rows.append([ticker, "Newer 8-K earnings release", release_date,
+                     "Not yet in the structured SEC data", "", "", release_link])
     return [dict(zip(CSV_COLUMNS, row)) for row in rows]
 
 
