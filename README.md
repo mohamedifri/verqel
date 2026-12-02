@@ -25,6 +25,18 @@ VERQEL's data engine, `verqel.py`, gets quarterly revenue and operating income f
 
 Companies usually announce results first in an 8-K earnings release (Item 2.02), and file the 10-Q or 10-K, which feeds the SEC's structured data, days or weeks later. If a company has an earnings 8-K newer than its latest 10-Q/10-K, VERQEL prints a warning with a link to that 8-K.
 
-No extra packages are needed: the script only uses Python's standard library. It waits at least 0.2 seconds between requests, so it stays under the SEC's limit of 10 requests per second.
+### Research app (Streamlit)
+
+`app.py` is a private research app: type any US ticker to see 8 quarters of SEC data (revenue, operating income, operating margin, net income, diluted EPS), the latest quarter against the same quarter a year earlier, and the latest filings, with a source link for every number. To run it on your own computer:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/streamlit run app.py
+```
+
+It reads the contact email from Streamlit secrets (`VERQEL_CONTACT_EMAIL`) or, on your own computer, from the environment variable above. SEC answers are cached for 1 hour.
+
+No extra packages are needed for `verqel.py`: the script only uses Python's standard library. It waits at least 0.2 seconds between requests, so it stays under the SEC's limit of 10 requests per second.
 
 VERQEL shows public financial data for research and education. It is not investment advice.
