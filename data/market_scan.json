@@ -1,11 +1,11 @@
 {
- "last_updated": "2026-12-02T22:06:16Z",
+ "last_updated": "2026-12-02T22:46:25Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3610,
+ "companies_scanned": 3613,
  "companies_over_min_revenue": 119,
  "companies_with_year_earlier_revenue": 119,
  "note": "Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to the calendar quarter, which can differ from its fiscal quarter. Companies use different revenue tags, report in other currencies or do not file a separate quarter (often Q4), so some companies may be missing.",
