@@ -1,0 +1,58 @@
+# VERQEL nightly data update.
+#
+# Every night at 03:00 UTC (and whenever you press "Run workflow" on the
+# Actions tab), GitHub's free runner:
+#   1. runs the automated tests (tests/) - if one fails, it stops here and publishes nothing;
+#   2. downloads fresh SEC data with build_site_data.py;
+#   3. commits and pushes data/ only if something changed (GitHub Pages then updates the site).
+#
+# Cost: GitHub Actions is free for public repositories. A run takes about 1-2 minutes.
+# The SEC contact email comes from the repository secret VERQEL_CONTACT_EMAIL (never in the code).
+
+name: Nightly data update
+
+on:
+  schedule:
+    - cron: "0 3 * * *"       # every day at 03:00 UTC
+  workflow_dispatch:           # adds the "Run workflow" button
+
+permissions:
+  contents: write              # allows the push of data/ to this repository only
+
+concurrency:                   # never run two updates at the same time
+  group: nightly-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15        # stop a stuck run early
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run the automated tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build the site data from the SEC
+        env:
+          VERQEL_CONTACT_EMAIL: ${{ secrets.VERQEL_CONTACT_EMAIL }}
+        run: python build_site_data.py
+
+      - name: Commit and push data/ if it changed
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No changes in data/, nothing to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update site data from SEC EDGAR (nightly)"
+          git pull --rebase origin main
+          git push origin HEAD:main
