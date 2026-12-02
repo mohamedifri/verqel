@@ -2,65 +2,169 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VERQEL · NVIDIA research brief</title>
+<title>VERQEL · SEC research brief</title>
 <style>
 * { box-sizing: border-box }
-:root { color-scheme: dark; --mint: #9de8c9; --muted: #b0bdb9; --edge: #364846 }
+:root { color-scheme: dark; --mint: #9de8c9; --muted: #b0bdb9; --edge: #364846; --amber: #e8c66d }
 body { margin:0; background:#101918; color:#f2f3ed; font:16px/1.55 Inter,system-ui,sans-serif }
 main { max-width:900px; margin:auto; padding:32px clamp(18px,5vw,50px) 60px }
 header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--edge); padding-bottom:18px; gap:1em }
 strong { letter-spacing:.16em } header span, small, .meta { color:var(--muted) }
 h1 { margin:12px 0 14px; font:500 clamp(35px,6vw,62px)/1.06 Georgia,serif; max-width:700px }
 h2 { font-size:20px } .meta { margin-top:35px }
+.picker { display:flex; align-items:center; gap:12px; margin-top:28px; flex-wrap:wrap }
+select { color:inherit; background:#172422; border:1px solid var(--edge); border-radius:12px; padding:10px 14px; font:inherit; cursor:pointer }
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:28px 0 }
 button { text-align:left; color:inherit; background:#172422; border:1px solid var(--edge); border-radius:12px; padding:20px; cursor:pointer; font:inherit }
 button[aria-pressed=true] { border-color:var(--mint); background:#20332d }
 button b { display:block; color:var(--mint); font:500 clamp(27px,4vw,40px)/1.35 Georgia,serif }
-button:focus-visible,a:focus-visible { outline:3px solid #fff; outline-offset:4px }
+button:focus-visible,a:focus-visible,select:focus-visible { outline:3px solid #fff; outline-offset:4px }
+.warning { border:1px solid var(--amber); border-left-width:4px; border-radius:12px; padding:14px 18px; margin:24px 0 0; background:#231f12 }
+.warning a { color:var(--amber) }
 section { border-top:1px solid var(--edge); padding-top:8px }
 table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
 td,th { text-align:right; border-bottom:1px solid var(--edge); padding:10px 4px }
 th:first-child { text-align:left } a { color:var(--mint) }
+ul { padding-left:1.2em } li { margin:4px 0 }
+.error { color:var(--amber) }
 @media(max-width:550px){main{padding-top:18px}.grid{gap:8px}button{padding:12px}header span,table{font-size:14px}}
 </style>
 <main>
-<header><strong>VERQEL</strong><span>Historical research brief</span></header>
-<p class="meta">NVIDIA · Q1 FY2026 compared with Q1 FY2025</p>
-<h1>Revenue rose. Operating margin fell.</h1>
-<p>How much of each revenue dollar became operating income? Select a change to inspect the figures and calculation.</p>
+<header><strong>VERQEL</strong><span>Research brief · SEC data</span></header>
+
+<div class="picker">
+  <label for="company">Company</label>
+  <select id="company"></select>
+</div>
+
+<p class="warning" id="warning" hidden></p>
+
+<p class="meta" id="meta">Loading data/results.csv…</p>
+<h1 id="headline"></h1>
+<p>Each quarter is compared with the same quarter one year earlier. Select a change to inspect the figures and calculation.</p>
 <div class="grid">
 <button id="revenue" aria-pressed="true" aria-controls="evidence">Revenue growth<b id="growth"></b></button>
 <button id="margin" aria-pressed="false" aria-controls="evidence">Operating margin change<b id="change"></b></button>
 </div>
 <section id="evidence" aria-live="polite">
 <h2 id="heading"></h2>
-<table><thead><tr><th scope="col">GAAP figures</th><th scope="col">Q1 FY2025</th><th scope="col">Q1 FY2026</th></tr></thead><tbody id="rows"></tbody></table>
+<table><thead><tr><th scope="col">GAAP figures</th><th scope="col" id="old-label"></th><th scope="col" id="new-label"></th></tr></thead><tbody id="rows"></tbody></table>
 <p id="calculation"></p>
-<a id="source" target="_blank" rel="noopener noreferrer">Open the figures in NVIDIA’s results ↗</a>
-<p><small>Historical snapshot · USD millions · Fiscal quarters · pp = percentage points</small></p>
+<p id="derived" hidden><small>Q4 is not reported on its own, so it is worked out as the full year (10-K) minus the first nine months (Q3 10-Q).</small></p>
+<h2>Sources</h2>
+<ul id="sources"></ul>
+<p><small>Official SEC filings via data.sec.gov · USD millions · Fiscal quarters · pp = percentage points</small></p>
 <p><small>VERQEL shows public financial data for research and education. It is not investment advice.</small></p>
 </section>
 </main>
 <script>
-const previous = { revenue: 26044, income: 16909 };
-const current = { revenue: 44062, income: 21638 };
-const filing = 'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-first-quarter-fiscal-2026';
-const amount = value => value.toLocaleString('en-US');
-const margin = period => 100 * period.income / period.revenue;
-const growth = 100 * (current.revenue / previous.revenue - 1);
-const change = margin(current) - margin(previous);
+// 1. Small helpers
 const element = id => document.getElementById(id);
-element('growth').textContent = '+' + growth.toFixed(1) + '%';
-element('change').textContent = change.toFixed(1) + ' pp';
-function selectMetric(metric) {
-  const revenueSelected = metric === 'revenue';
-  for (const id of ['margin', 'revenue']) {
-    element(id).setAttribute('aria-pressed', String(id === metric));
+const millions = value => (value / 1e6).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const signed = (value, digits) => (value >= 0 ? '+' : '−') + Math.abs(value).toFixed(digits);
+const shortLabel = label => label.replace(/\s*\(.*\)$/, '');   // "Q4 FY2026 (derived: ...)" -> "Q4 FY2026"
+
+// 2. Read a CSV file into a list of objects, one per row (handles quoted fields).
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.some(f => f !== '')) rows.push(row);
+      row = [];
+    } else field += c;
   }
+  row.push(field);
+  if (row.some(f => f !== '')) rows.push(row);
+  const [header, ...body] = rows;
+  return body.map(cells => Object.fromEntries(header.map((name, i) => [name, cells[i] ?? ''])));
+}
+
+// 3. Turn one company's CSV rows into the figures the page needs.
+function companyData(rows, ticker) {
+  const mine = rows.filter(r => r.ticker === ticker);
+  // Periods look like "2026-04-27 to 2026-07-26": sorting them newest first
+  // puts the latest quarter at [0] and the same quarter a year earlier at [1].
+  const newestFirst = (a, b) => b.period.localeCompare(a.period);
+  const revenue = mine.filter(r => r.metric === 'Revenue').sort(newestFirst);
+  const income = mine.filter(r => r.metric === 'Operating income').sort(newestFirst);
+  const period = i => ({
+    label: shortLabel(revenue[i].fiscal_label),
+    derived: revenue[i].fiscal_label.includes('derived'),
+    revenue: Number(revenue[i].value), revenueSource: revenue[i].source_link,
+    income: Number(income[i].value), incomeSource: income[i].source_link,
+  });
+  return { current: period(0), previous: period(1),
+           release: mine.find(r => r.metric === 'Newer 8-K earnings release') };
+}
+
+// 4. Only link to sec.gov, so the page never shows an unexpected link.
+function secLinks(text) {
+  return text.split(' minus ').filter(url => url.startsWith('https://www.sec.gov/'));
+}
+
+function addSource(list, name, sourceText) {
+  const item = document.createElement('li');
+  item.append(name + ': ');
+  const urls = secLinks(sourceText);
+  urls.forEach((url, i) => {
+    if (i > 0) item.append(' minus ');
+    const link = document.createElement('a');
+    link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = urls.length > 1 ? (i === 0 ? 'full-year 10-K ↗' : 'nine-month 10-Q ↗') : 'SEC filing ↗';
+    item.append(link);
+  });
+  list.append(item);
+}
+
+let data, metric = 'revenue';
+
+// 5. Draw the page for the selected company and metric.
+function render() {
+  const { current, previous, release } = data;
+  const margin = p => 100 * p.income / p.revenue;
+  const growth = 100 * (current.revenue - previous.revenue) / Math.abs(previous.revenue);
+  const change = margin(current) - margin(previous);
+  const ticker = element('company').value;
+
+  element('meta').textContent = ticker + ' · ' + current.label + ' compared with ' + previous.label;
+  element('headline').textContent = 'Revenue ' + (growth >= 0 ? 'rose' : 'fell') +
+    '. Operating margin ' + (change >= 0 ? 'rose' : 'fell') + '.';
+  element('growth').textContent = signed(growth, 1) + '%';
+  element('change').textContent = signed(change, 1) + ' pp';
+
+  const warning = element('warning');
+  warning.hidden = !release;
+  if (release) {
+    warning.replaceChildren('Newer results announced on ' + release.period +
+      ' in an 8-K, not yet in the structured SEC data. ');
+    const url = secLinks(release.source_link)[0];
+    if (url) {
+      const link = document.createElement('a');
+      link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = 'Open the 8-K ↗';
+      warning.append(link);
+    }
+  }
+
+  for (const id of ['revenue', 'margin']) element(id).setAttribute('aria-pressed', String(id === metric));
+  const revenueSelected = metric === 'revenue';
   element('heading').textContent = revenueSelected ? 'Evidence for revenue growth' : 'Evidence for operating margin';
-  const figures = [['Revenue', amount(previous.revenue), amount(current.revenue)]];
+  element('old-label').textContent = previous.label;
+  element('new-label').textContent = current.label;
+
+  const figures = [['Revenue', millions(previous.revenue), millions(current.revenue)]];
   if (!revenueSelected) {
-    figures.push(['Operating income', amount(previous.income), amount(current.income)]);
+    figures.push(['Operating income', millions(previous.income), millions(current.income)]);
     figures.push(['Operating margin', margin(previous).toFixed(2) + '%', margin(current).toFixed(2) + '%']);
   }
   element('rows').replaceChildren();
@@ -73,14 +177,54 @@ function selectMetric(metric) {
     row.insertCell().textContent = before;
     row.insertCell().textContent = after;
   }
+
   element('calculation').textContent = revenueSelected
-    ? '(' + amount(current.revenue) + ' ÷ ' + amount(previous.revenue) + ' − 1) × 100 = ' + growth.toFixed(1) + '% year over year.'
-    : 'Divide GAAP operating income by revenue in each quarter. Subtract the prior margin from the current margin to get ' + change.toFixed(1) + ' percentage points.';
-  element('source').href = filing + '#:~:text=' + (revenueSelected ? '44%2C062' : '21%2C638');
+    ? '(' + millions(current.revenue) + ' − ' + millions(previous.revenue) + ') ÷ ' + millions(previous.revenue) +
+      ' × 100 = ' + signed(growth, 1) + '% year over year.'
+    : 'Operating margin = operating income ÷ revenue. ' +
+      current.label + ': ' + millions(current.income) + ' ÷ ' + millions(current.revenue) + ' = ' + margin(current).toFixed(2) + '%. ' +
+      previous.label + ': ' + millions(previous.income) + ' ÷ ' + millions(previous.revenue) + ' = ' + margin(previous).toFixed(2) + '%. ' +
+      'Change: ' + margin(current).toFixed(2) + '% − ' + margin(previous).toFixed(2) + '% = ' + signed(change, 1) + ' percentage points.';
+  element('derived').hidden = !current.derived;
+
+  const sources = element('sources');
+  sources.replaceChildren();
+  addSource(sources, 'Revenue, ' + current.label, current.revenueSource);
+  addSource(sources, 'Revenue, ' + previous.label, previous.revenueSource);
+  addSource(sources, 'Operating income, ' + current.label, current.incomeSource);
+  addSource(sources, 'Operating income, ' + previous.label, previous.incomeSource);
 }
-for (const id of ['revenue', 'margin']) {
-  element(id).addEventListener('click', () => selectMetric(id));
+
+// 6. Download the CSV, fill the company picker, and draw the first company.
+async function start() {
+  try {
+    const response = await fetch('data/results.csv', { cache: 'no-cache' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const rows = parseCsv(await response.text());
+    const tickers = [...new Set(rows.map(r => r.ticker))];
+    const picker = element('company');
+    for (const ticker of tickers) picker.add(new Option(ticker, ticker));
+    const fromLink = location.hash.slice(1).toUpperCase();     // e.g. .../verqel/#AAPL
+    if (tickers.includes(fromLink)) picker.value = fromLink;
+
+    const show = () => {
+      data = companyData(rows, picker.value);
+      history.replaceState(null, '', '#' + picker.value);
+      render();
+    };
+    picker.addEventListener('change', show);
+    for (const id of ['revenue', 'margin']) {
+      element(id).addEventListener('click', () => { metric = id; render(); });
+    }
+    show();
+  } catch (error) {
+    element('meta').textContent = '';
+    element('headline').textContent = 'Data could not be loaded.';
+    element('calculation').className = 'error';
+    element('calculation').textContent = 'Could not read data/results.csv (' + error.message +
+      '). If you opened this file directly, start a local web server instead.';
+  }
 }
-selectMetric('revenue');
+start();
 </script>
 </html>
