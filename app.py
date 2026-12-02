@@ -22,16 +22,46 @@ VERQEL shows public financial data for research and education.
 It is not investment advice.
 """
 
+import importlib.util
 import os
 import re
+import sys
 import urllib.error
 from datetime import date
+from pathlib import Path
 
 import altair as alt          # chart library that comes with Streamlit
 import pandas as pd
 import streamlit as st
 
-import verqel
+ENGINE_FILE = Path(__file__).resolve().parent / "verqel.py"
+
+
+def load_engine():
+    """
+    Load the SEC engine, verqel.py, from this app's own folder.
+
+    A plain `import verqel` is not safe here: the repository folder is also
+    called "verqel" (Streamlit Cloud clones it into .../verqel/), so Python
+    can pick up the FOLDER as an empty package instead of verqel.py, which
+    fails with "AttributeError: module 'verqel' has no attribute ...".
+    The loaded engine is kept between reruns (it holds the SEC rate limiter)
+    and loaded again only if verqel.py changed on disk.
+    """
+    changed = ENGINE_FILE.stat().st_mtime
+    engine = sys.modules.get("verqel")
+    if engine is not None and getattr(engine, "__file__", None) == str(ENGINE_FILE) \
+            and getattr(engine, "_loaded_mtime", None) == changed:
+        return engine
+    spec = importlib.util.spec_from_file_location("verqel", ENGINE_FILE)
+    engine = importlib.util.module_from_spec(spec)
+    sys.modules["verqel"] = engine
+    spec.loader.exec_module(engine)
+    engine._loaded_mtime = changed
+    return engine
+
+
+verqel = load_engine()
 
 QUARTERS_TO_SHOW = 8
 CACHE_SECONDS = 60 * 60          # keep SEC answers for 1 hour
