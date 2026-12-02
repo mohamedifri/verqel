@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local Claude Code files (kept on this Mac only)
+CLAUDE.md
+.claude/
