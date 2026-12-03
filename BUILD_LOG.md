@@ -13,3 +13,4 @@ Founded and led by Mohamed Ifri. Every figure in VERQEL is checked against its o
 | 3 Dec 2026 | Added Compare mode | Added Compare mode: operating margin and revenue growth for 2-4 companies over 8 quarters, with CSV export. |
 | 3 Dec 2026 | Added a Market Scanner | Added a Market Scanner across all SEC filers (Frames API), plus cash flow and balance sheet metrics. |
 | 3 Dec 2026 | Added a self-updating public research feed | Added a self-updating public research feed (nightly GitHub Actions), What changed, Market scan, and automated tests. |
+| 3 Dec 2026 | Upgraded charts and extended the Market scanner | Upgraded charts to report style and extended the Market scanner (derived Q4, more revenue tags, missing-data list); checked META, AAPL and COST against filings. |
