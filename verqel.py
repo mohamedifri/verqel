@@ -33,6 +33,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -65,6 +66,7 @@ REVENUE_TAGS = [
     "RevenueFromContractWithCustomerIncludingAssessedTax",
     "SalesRevenueNet",
     "RevenuesNetOfInterestExpense",     # used by banks such as JPMorgan
+    "RegulatedAndUnregulatedOperatingRevenue",   # used by utilities such as Xcel Energy
 ]
 OPERATING_INCOME_TAG = "OperatingIncomeLoss"   # banks usually do not report this
 NET_INCOME_TAG = "NetIncomeLoss"
@@ -90,6 +92,10 @@ DISCLAIMER = ("VERQEL shows public financial data for research and education. "
 
 # SEC Frames API: one figure for ALL companies in one calendar quarter (e.g. CY2026Q3).
 FRAME_URL = "https://data.sec.gov/api/xbrl/frames/us-gaap/{tag}/USD/{period}.json"
+# One tag's full history for one company (much smaller than all its facts).
+CONCEPT_URL = "https://data.sec.gov/api/xbrl/companyconcept/CIK{cik}/us-gaap/{tag}.json"
+# "Large company" in the market scan: revenue over $10 billion last calendar year.
+LARGE_COMPANY_REVENUE = 10_000_000_000
 EDGAR_COMPANY_URL = "https://www.sec.gov/edgar/browse/?CIK={cik}"
 CALENDAR_MONTHS = {1: "Jan–Mar", 2: "Apr–Jun", 3: "Jul–Sep", 4: "Oct–Dec"}
 
@@ -110,24 +116,22 @@ def fetch_json(url):
     """Download a URL from the SEC and return the JSON data as Python objects."""
     global _last_request_time
 
+    # Requests START at least 0.2 seconds apart (at most 5 per second), even
+    # when several downloads run at the same time (the market scan does that).
     with _request_lock:
-        # Wait if the previous request was less than 0.2 seconds ago.
         wait = SECONDS_BETWEEN_REQUESTS - (time.monotonic() - _last_request_time)
         if wait > 0:
             time.sleep(wait)
+        _last_request_time = time.monotonic()
 
-        request = urllib.request.Request(url, headers={
-            "User-Agent": USER_AGENT,
-            "Accept-Encoding": "gzip",   # ask for compressed data: faster downloads
-        })
-        try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                body = response.read()
-                if response.headers.get("Content-Encoding") == "gzip":
-                    body = gzip.decompress(body)
-        finally:
-            _last_request_time = time.monotonic()
-
+    request = urllib.request.Request(url, headers={
+        "User-Agent": USER_AGENT,
+        "Accept-Encoding": "gzip",   # ask for compressed data: faster downloads
+    })
+    with urllib.request.urlopen(request, timeout=30) as response:
+        body = response.read()
+        if response.headers.get("Content-Encoding") == "gzip":
+            body = gzip.decompress(body)
     return json.loads(body)
 
 
@@ -535,26 +539,83 @@ def well_covered_period(periods, coverage):
     return next(p for p in periods if counts[p] >= 0.8 * largest)
 
 
+def calendar_period(end):
+    """
+    The calendar quarter whose end is closest to a quarter's end date, the
+    rule the SEC uses for its frames: '2026-09-26' -> 'CY2026Q3' (Apple's
+    fiscal Q4), '2026-10-25' -> 'CY2026Q3' (NVIDIA's fiscal Q3).
+    """
+    day = to_date(end)
+    candidates = []
+    for year in (day.year - 1, day.year, day.year + 1):
+        for quarter, (month, last) in enumerate([(3, 31), (6, 30), (9, 30), (12, 31)], start=1):
+            candidates.append((abs((date(year, month, last) - day).days), year, quarter))
+    _, year, quarter = min(candidates)
+    return f"CY{year}Q{quarter}"
+
+
+def previous_period(period):
+    """'CY2026Q1' -> 'CY2025Q4'."""
+    year, quarter = int(period[2:6]), int(period[-1])
+    return f"CY{year - 1}Q4" if quarter == 1 else f"CY{year}Q{quarter - 1}"
+
+
+def period_end(period):
+    """'CY2026Q3' -> '2026-09-30'."""
+    month, last = [(3, 31), (6, 30), (9, 30), (12, 31)][int(period[-1]) - 1]
+    return date(int(period[2:6]), month, last).isoformat()
+
+
+def merged_revenue(get_frame, period):
+    """
+    {cik: frame entry + "tag"} for every company that reported revenue for
+    `period` under ANY of the revenue tags. When a company reported several
+    tags, the first one in REVENUE_TAGS wins ("Revenues" is the total).
+    `period` can be a quarter ('CY2026Q3') or a year ('CY2025').
+    """
+    revenue = {}
+    for tag in REVENUE_TAGS:
+        for entry in get_frame(tag, period):
+            revenue.setdefault(entry["cik"], dict(entry, tag=tag))
+    return revenue
+
+
+def year_earlier_revenue(prior_by_tag, cik, tag):
+    """
+    The year-earlier revenue entry for one company: the SAME tag if it has
+    one, otherwise the first other revenue tag the company used then (some
+    companies switched tags, e.g. from SalesRevenueNet). Returns (entry, tag).
+    """
+    for candidate in [tag] + [t for t in REVENUE_TAGS if t != tag]:
+        entry = prior_by_tag.get(candidate, {}).get(cik)
+        if entry:
+            return entry, candidate
+    return None, None
+
+
+def primary_tickers(tickers_table):
+    """{cik: ticker}, using the first (main) ticker the SEC lists for each company."""
+    tickers = {}
+    for row in tickers_table.values():
+        tickers.setdefault(row["cik_str"], row["ticker"])
+    return tickers
+
+
 def scan_frames(period, get_frame, tickers_table):
     """
     One row (dict) per company that reported revenue in USD for `period`.
     `get_frame(tag, period)` returns a Frames API list (the web app passes
-    a cached version). Revenue growth compares the SAME revenue tag with the
-    same calendar quarter one year earlier.
+    a cached version). Revenue growth compares with the same calendar
+    quarter one year earlier, with the same revenue tag when possible.
     """
     def by_cik(tag, p):
         return {e["cik"]: e for e in get_frame(tag, p)}
 
-    revenue = {}
-    for tag in REVENUE_TAGS:                 # first tag in this order wins
-        for entry in get_frame(tag, period):
-            revenue.setdefault(entry["cik"], dict(entry, tag=tag))
+    revenue = merged_revenue(get_frame, period)
     prior = {tag: by_cik(tag, year_earlier(period)) for tag in REVENUE_TAGS}
     operating = by_cik(OPERATING_INCOME_TAG, period)
     net = by_cik(NET_INCOME_TAG, period)
-    tickers = {}
-    for row in tickers_table.values():
-        tickers.setdefault(row["cik_str"], row["ticker"])
+    tickers = primary_tickers(tickers_table)
 
     rows = []
     for cik, rev in revenue.items():
@@ -565,28 +626,254 @@ def scan_frames(period, get_frame, tickers_table):
             return filing_link(cik, entry["accn"]) if entry else None
 
         op, ni = same_period(operating.get(cik)), same_period(net.get(cik))
-        before = prior[rev["tag"]].get(cik)
-        rows.append({
-            "company": rev["entityName"],
-            "ticker": tickers.get(cik, ""),
-            "cik": f"{cik:010d}",
-            "start": rev.get("start", ""),
-            "end": rev["end"],
-            "revenue": rev["val"],
-            "operating_income": op["val"] if op else None,
-            "operating_margin_pct": margin_pct(op["val"] if op else None, rev["val"]),
-            "net_income": ni["val"] if ni else None,
-            "prior_end": before["end"] if before else None,
-            "prior_revenue": before["val"] if before else None,
-            "revenue_growth_pct": growth_pct(rev["val"], before["val"]) if before else None,
-            "revenue_tag": rev["tag"],
-            "revenue_source": link(rev),
-            "prior_revenue_source": link(before),
-            "operating_income_source": link(op),
-            "net_income_source": link(ni),
-            "filings_link": EDGAR_COMPANY_URL.format(cik=f"{cik:010d}"),
-        })
+        before, before_tag = year_earlier_revenue(prior, cik, rev["tag"])
+        rows.append(scan_row(
+            cik, rev["entityName"], tickers.get(cik, ""), rev.get("start", ""), rev["end"],
+            revenue=(rev["val"], rev["tag"], link(rev)),
+            prior=(before["end"], before["val"], before_tag, link(before)) if before else None,
+            operating=(op["val"], link(op)) if op else None,
+            net=(ni["val"], link(ni)) if ni else None,
+            derived=False,
+        ))
     return rows
+
+
+def scan_row(cik, company, ticker, start, end, revenue, prior, operating, net, derived):
+    """
+    One market-scan row. revenue = (value, tag, source); prior = (end, value,
+    tag, source) or None; operating / net = (value, source) or None.
+    A source is a link to the filing, or "10-K link minus 10-Q link" for a derived Q4.
+    """
+    value, tag, source = revenue
+    return {
+        "company": company,
+        "ticker": ticker,
+        "cik": f"{cik:010d}",
+        "start": start,
+        "end": end,
+        "derived": derived,
+        "revenue": value,
+        "operating_income": operating[0] if operating else None,
+        "operating_margin_pct": margin_pct(operating[0] if operating else None, value),
+        "net_income": net[0] if net else None,
+        "prior_end": prior[0] if prior else None,
+        "prior_revenue": prior[1] if prior else None,
+        "revenue_growth_pct": growth_pct(value, prior[1]) if prior else None,
+        "revenue_tag": tag,
+        "prior_revenue_tag": prior[2] if prior else None,
+        "revenue_source": source,
+        "prior_revenue_source": prior[3] if prior else None,
+        "operating_income_source": operating[1] if operating else None,
+        "net_income_source": net[1] if net else None,
+        "filings_link": EDGAR_COMPANY_URL.format(cik=f"{cik:010d}"),
+    }
+
+
+def large_companies_missing(period, rows, get_frame, tickers_table, min_revenue=LARGE_COMPANY_REVENUE):
+    """
+    Large companies that file quarterly reports but are NOT in the scan for
+    `period`. Large = revenue over $10B in the previous calendar year (SEC
+    annual frame) or, when the SEC has no full-year figure for the company,
+    over a quarter of that in its latest quarter. Quarterly filer = it is in
+    the frame for one of the three quarters before, or for the same quarter
+    a year earlier (companies with 12- and 16-week quarters, like Costco,
+    are not in every frame). Only companies with a ticker. Largest first.
+    """
+    annual = merged_revenue(get_frame, f"CY{int(period[2:6]) - 1}")
+    quarters, before = [], period
+    for _ in range(3):
+        before = previous_period(before)
+        quarters.append(before)
+    quarters.append(year_earlier(period))
+    quarterly_frames = [merged_revenue(get_frame, p) for p in quarters]   # newest first
+    tickers = primary_tickers(tickers_table)
+    have = {int(r["cik"]) for r in rows}
+
+    found = []
+    for cik in set().union(*quarterly_frames):
+        if cik in have or cik not in tickers:
+            continue
+        quarterly = next(frame[cik] for frame in quarterly_frames if cik in frame)
+        if cik in annual:
+            size = annual[cik]["val"]
+            large = size >= min_revenue
+        else:
+            size = quarterly["val"] * 4
+            large = quarterly["val"] >= min_revenue / 4
+        if large:
+            found.append({"cik": cik, "ticker": tickers[cik], "company": quarterly["entityName"],
+                          "annual_revenue": size, "tag": quarterly["tag"]})
+    return sorted(found, key=lambda c: (-c["annual_revenue"], c["ticker"]))
+
+
+def fetch_concept(cik, tag):
+    """
+    One tag's full history for one company (SEC companyconcept API), in the
+    same shape as companyfacts so collect_periods can read it. {} if the
+    company never used the tag.
+    """
+    try:
+        concept = fetch_json(CONCEPT_URL.format(cik=f"{cik:010d}", tag=tag))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return {}
+        raise
+    return {"facts": {"us-gaap": {tag: concept}}}
+
+
+def quarter_for_period(quarters, period):
+    """The quarter (from build_quarters) that falls in calendar quarter `period`, or None."""
+    matches = [q for end, q in quarters.items() if calendar_period(end) == period]
+    if not matches:
+        return None
+    target = to_date(period_end(period))
+    return min(matches, key=lambda q: abs((to_date(q["end"]) - target).days))
+
+
+def scan_row_from_filings(period, company, get_concept, tags=None):
+    """
+    A scan row for a company that is missing from the SEC frame, built from
+    its own filings (companyconcept). This is how a fiscal Q4 that is only
+    inside a 10-K (e.g. Apple's quarter ending in September) gets in:
+    Q4 = full year (10-K) minus the first nine months (Q3 10-Q), marked
+    derived. Returns None if the company has not reported the quarter yet.
+    `company` is one entry from large_companies_missing. `tags` are the
+    revenue tags to try in order (default: the tag the company used last);
+    the year-earlier quarter may come from an earlier tag in that list
+    (Costco switched tags in 2026).
+    """
+    cik = company["cik"]
+    tags = tags or [company["tag"]]
+    built = {}
+
+    def quarters_of(tag):
+        if tag not in built:
+            built[tag] = build_quarters(collect_periods(get_concept(cik, tag), tag)[1], cik)
+        return built[tag]
+
+    for position, tag in enumerate(tags):
+        quarter = quarter_for_period(quarters_of(tag), period)
+        if quarter:
+            break
+    else:
+        return None
+
+    prior = None
+    for prior_tag in [tag] + tags[:position]:          # only tags already downloaded
+        prior_end = same_quarter_last_year(quarters_of(prior_tag), quarter["end"])
+        if prior_end:
+            found = quarters_of(prior_tag)[prior_end]
+            prior = (prior_end, found["value"], prior_tag, found["source"])
+            break
+
+    def same_end(other_tag):
+        _, other = collect_periods(get_concept(cik, other_tag), other_tag)
+        match = build_quarters(other, cik).get(quarter["end"])
+        return (match["value"], match["source"]) if match else None
+
+    return scan_row(
+        cik, company["company"], company["ticker"], quarter["start"], quarter["end"],
+        revenue=(quarter["value"], tag, quarter["source"]),
+        prior=prior,
+        operating=same_end(OPERATING_INCOME_TAG),
+        net=same_end(NET_INCOME_TAG),
+        derived=quarter["derived"],
+    )
+
+
+def latest_filing_for_period(period, submissions):
+    """
+    For a company whose figures for `period` are not in the structured data:
+    the sign that it has reported, from its filing list. Returns
+    (form, filing date, link):
+      - the 10-Q or 10-K for its quarter that falls in `period`, or else
+      - its earnings release for that quarter: the first 8-K under Item 2.02
+        filed AFTER the report for the quarter before (that one belongs to
+        the previous quarter) and at most 100 days after the calendar quarter, or
+      - None if there is neither yet.
+    """
+    recent = submissions["filings"]["recent"]
+    cik = int(submissions["cik"])
+    end = to_date(period_end(period))
+    earliest = (end - timedelta(days=45)).isoformat()
+    latest = (end + timedelta(days=100)).isoformat()
+    filings = list(zip(recent["form"], recent["filingDate"], recent["reportDate"], recent["items"],
+                       recent["accessionNumber"]))
+    report, release = None, None
+    for form, filed, report_date, items, accession in filings:
+        if form not in ("10-Q", "10-K") or not report_date:
+            continue
+        quarter = calendar_period(report_date)
+        if quarter == period and (report is None or filed < report[1]):
+            report = (form, filed, accession)
+        if quarter == previous_period(period):
+            earliest = max(earliest, filed)
+    for form, filed, report_date, items, accession in filings:
+        if form == "8-K" and "2.02" in items.split(",") and earliest < filed <= latest:
+            if release is None or filed < release[1]:
+                release = ("8-K", filed, accession)
+    chosen = report or release
+    if chosen is None:
+        return None
+    return chosen[0], chosen[1], filing_link(cik, chosen[2])
+
+
+def complete_scan(period, rows, get_frame, tickers_table, get_concept, get_submissions):
+    """
+    Fill gaps in a frame scan for large companies (see large_companies_missing).
+    Returns (extra rows, still missing). Each still-missing entry has ticker,
+    company, cik, annual_revenue, and either a filing (form, date, link) that
+    shows the company has reported (not yet in the SEC's structured data) or
+    None, with its EDGAR page as the link.
+    About 2 to 4 small SEC requests per missing company (one or two more when
+    a company has filed but its usual revenue tag has nothing for the quarter).
+    """
+    downloaded = {}
+
+    def concept(cik, tag):                  # download each tag only once
+        if (cik, tag) not in downloaded:
+            downloaded[(cik, tag)] = get_concept(cik, tag)
+        return downloaded[(cik, tag)]
+
+    def check(company):
+        row = scan_row_from_filings(period, company, concept)
+        if row:
+            return row, None
+        filing = latest_filing_for_period(period, get_submissions(company["cik"]))
+        if filing and filing[0] in ("10-Q", "10-K"):
+            # The report is filed: the company may have switched to one of the two
+            # most used revenue tags (as Costco did in 2026). Try those too.
+            others = [t for t in REVENUE_TAGS[:2] if t != company["tag"]]
+            row = scan_row_from_filings(period, company, concept, tags=[company["tag"]] + others)
+            if row:
+                return row, None
+        return None, filing
+
+    companies = large_companies_missing(period, rows, get_frame, tickers_table)
+    # Four downloads at a time; fetch_json still starts at most 5 requests per second.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(check, companies))
+
+    extra, missing = [], []
+    for company, (row, filing) in zip(companies, results):
+        if row:
+            extra.append(row)
+            continue
+        missing.append({
+            "ticker": company["ticker"],
+            "company": company["company"],
+            "cik": f"{company['cik']:010d}",
+            "annual_revenue": company["annual_revenue"],
+            "filing_form": filing[0] if filing else None,
+            "filing_date": filing[1] if filing else None,
+            "link": filing[2] if filing else EDGAR_COMPANY_URL.format(cik=f"{company['cik']:010d}"),
+        })
+    return extra, missing
+
+
+def fetch_submissions(cik):
+    """The company's filing list (SEC submissions API)."""
+    return fetch_json(SUBMISSIONS_URL.format(cik=f"{cik:010d}"))
 
 
 # ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@
 body { margin:0; background:#101918; color:#f2f3ed; font:16px/1.55 Inter,system-ui,sans-serif }
 main { max-width:960px; margin:auto; padding:32px clamp(18px,5vw,50px) 60px }
 header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--edge); padding-bottom:18px; gap:1em }
-strong { letter-spacing:.16em } header span, small, .meta, .muted { color:var(--muted) }
+header strong { letter-spacing:.16em } header span, small, .meta, .muted { color:var(--muted) }
 .updated { margin:18px 0 0; color:var(--muted) } .updated b { color:#f2f3ed; font-weight:500 }
 h1 { margin:12px 0 14px; font:500 clamp(32px,5.5vw,56px)/1.08 Georgia,serif; max-width:720px }
 h2 { font:500 26px/1.25 Georgia,serif; margin:0 0 6px } h3 { font-size:18px; margin:28px 0 6px }
@@ -92,6 +92,7 @@ footer { border-top:1px solid var(--edge); margin-top:44px; padding-top:14px }
     <tbody id="scan"></tbody>
   </table></div>
   <p><small id="scan-note"></small></p>
+  <p><small id="scan-missing"></small></p>
   <p><small>The list is sorted by revenue growth (%) only. VERQEL shows public financial data for research and education. It is not investment advice.</small></p>
 </section>
 
@@ -291,9 +292,24 @@ function showScan(data) {
   element('scan-intro').textContent = data.period_label + ' · Scanned ' + data.companies_scanned.toLocaleString('en-US') +
     ' companies that reported quarterly revenue in US dollars; ' + data.companies_over_min_revenue.toLocaleString('en-US') +
     ' had revenue over $10B. Showing the ' + data.rows.length + ' with the highest revenue growth (%) compared with the ' +
-    'same calendar quarter one year earlier (same revenue tag), highest first.';
+    'same calendar quarter one year earlier (same revenue tag when possible), highest first.';
   element('scan-note').textContent = data.note + ' Operating margin = operating income ÷ revenue; — = not reported. ' +
+    'For a derived Q4, the revenue links to the 10-K and "derived Q4" links to the nine-month 10-Q. ' +
     'A parent company and its subsidiary can both appear when both file with the SEC.';
+  const missing = element('scan-missing');
+  missing.replaceChildren();
+  const notYet = data.not_yet_in_structured_data || [];
+  if (notYet.length) {
+    const title = document.createElement('strong');
+    title.textContent = 'Not yet in structured SEC data';
+    missing.append(title, ' (' + notYet.length + ' companies with revenue over $10B last year): ');
+    notYet.forEach((m, i) => {
+      const what = m.filing_form ? m.filing_form + ' filed ' + m.filing_date : 'no report yet';
+      const url = secLinks(m.link)[0];
+      missing.append(i ? ', ' : '', m.ticker + ' (', url ? secLink(url, what) : what, ')');
+    });
+    missing.append('. An 8-K is the earnings release, filed before the 10-Q or 10-K.');
+  }
   const body = element('scan');
   body.replaceChildren();
   data.rows.forEach((r, i) => {
@@ -302,7 +318,12 @@ function showScan(data) {
     const name = row.insertCell();
     name.className = 'name';
     name.textContent = r.company + (r.ticker ? ' (' + r.ticker + ')' : '');
-    row.insertCell().textContent = r.end;
+    const end = row.insertCell();
+    end.textContent = r.end;
+    if (r.derived) {     // Q4 = full year (10-K) minus nine months (Q3 10-Q)
+      const nine = secLinks(r.revenue_source)[1];
+      end.append(document.createElement('br'), nine ? secLink(nine, 'derived Q4 ↗') : 'derived Q4');
+    }
     cellWithSource(row, millions(r.revenue), r.revenue_source);
     cellWithSource(row, millions(r.prior_revenue), r.prior_revenue_source);
     row.insertCell().textContent = signed(r.revenue_growth_pct, 1) + '%';

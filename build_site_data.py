@@ -47,9 +47,10 @@ SCAN_MIN_REVENUE = 10_000_000_000        # market scan: revenue over $10B in the
 SCAN_TOP = 25
 SCAN_TITLE = "Largest year-over-year revenue changes, revenue over $10B"
 CALENDAR_NOTE = ("Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest "
-                 "to the calendar quarter, which can differ from its fiscal quarter. Companies use "
-                 "different revenue tags, report in other currencies or do not file a separate quarter "
-                 "(often Q4), so some companies may be missing.")
+                 "to the calendar quarter, which can differ from its fiscal quarter. Revenue is read from "
+                 "every standard revenue tag a company uses. Large companies missing from a frame are read "
+                 "from their own filings: a fiscal Q4 that is only in a 10-K is derived as full year minus "
+                 "nine months (marked \"derived Q4\"). Companies that report in other currencies are not included.")
 SOURCE = "SEC EDGAR (data.sec.gov), official company filings"
 FORM_NAMES = {
     "10-Q": "Quarterly report (10-Q)",
@@ -168,6 +169,11 @@ def market_scan(tickers_table, today):
     periods = verqel.ended_calendar_quarters(today, 5)
     period = verqel.well_covered_period(periods, lambda p: verqel.frame_coverage(get_frame, p))
     rows = verqel.scan_frames(period, get_frame, tickers_table)
+    # Large companies missing from the frames: read from their own filings
+    # (a fiscal Q4 only in a 10-K is derived), or listed as not yet available.
+    extra, missing = verqel.complete_scan(period, rows, get_frame, tickers_table,
+                                          verqel.fetch_concept, verqel.fetch_submissions)
+    rows = rows + extra
 
     large = [r for r in rows if r["revenue"] >= SCAN_MIN_REVENUE]
     with_growth = [r for r in large if r["revenue_growth_pct"] is not None]
@@ -181,8 +187,10 @@ def market_scan(tickers_table, today):
         "companies_scanned": len(rows),
         "companies_over_min_revenue": len(large),
         "companies_with_year_earlier_revenue": len(with_growth),
+        "companies_with_derived_q4": len(extra),
         "note": CALENDAR_NOTE,
         "rows": top,
+        "not_yet_in_structured_data": missing,
     }
 
 

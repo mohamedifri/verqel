@@ -761,23 +761,47 @@ def coverage(period):
     return verqel.frame_coverage(sec_frame, period)
 
 
+def link_part(source, index):
+    """A derived Q4's source is "10-K link minus 10-Q link": index 0 = the 10-K, 1 = the 10-Q.
+    A reported figure has one link (index 0); index 1 is then None."""
+    if not source:
+        return None
+    parts = source.split(" minus ")
+    return parts[index] if index < len(parts) else None
+
+
 @st.cache_data(ttl=FRAME_CACHE_SECONDS, show_spinner=False)
-def scan(period):
-    """One row per company that reported revenue for `period`, with sources.
-    The calculations are in verqel.scan_frames (shared with the nightly site build)."""
-    rows = verqel.scan_frames(period, sec_frame, sec_json(verqel.TICKERS_URL))
+def frame_rows(period):
+    """One row per company in the SEC frames for `period` (kept for 24 hours)."""
+    return verqel.scan_frames(period, sec_frame, sec_json(verqel.TICKERS_URL))
+
+
+@st.cache_data(ttl=FRAME_CACHE_SECONDS, show_spinner=False)
+def completed_rows(period):
+    """Large companies missing from the frames, read from their own filings
+    (derived Q4), plus the ones that are still missing. Kept for 24 hours."""
+    return verqel.complete_scan(period, frame_rows(period), sec_frame, sec_json(verqel.TICKERS_URL),
+                                verqel.fetch_concept, verqel.fetch_submissions)
+
+
+def scan_table(rows):
+    """The scan rows as a table (full US dollars), with every source."""
     return pd.DataFrame([{
         "Company": r["company"],
         "Ticker": r["ticker"],
         "CIK": r["cik"],
         "Period start": r["start"],
         "Quarter end": r["end"],
+        "Basis": "Derived Q4" if r["derived"] else "Reported",
         "Revenue (USD)": r["revenue"],
-        "Operating income (USD)": r["operating_income"],
-        "Operating margin (%)": r["operating_margin_pct"],
-        "Net income (USD)": r["net_income"],
         "Revenue growth YoY (%)": r["revenue_growth_pct"],
+        "Operating margin (%)": r["operating_margin_pct"],
+        "Operating income (USD)": r["operating_income"],
+        "Net income (USD)": r["net_income"],
+        "Year-earlier revenue (USD)": r["prior_revenue"],
+        "Year-earlier quarter end": r["prior_end"],
         "Revenue tag": r["revenue_tag"],
+        "Year-earlier revenue tag": r["prior_revenue_tag"],
         "Revenue source": r["revenue_source"],
         "Year-earlier revenue source": r["prior_revenue_source"],
         "Operating income source": r["operating_income_source"],
@@ -785,6 +809,20 @@ def scan(period):
         "SEC filings": r["filings_link"],
         "Notice": CSV_NOTICE,
     } for r in rows])
+
+
+def whole_millions(amounts):
+    """Full US dollars -> whole millions (12,874,176,000 -> 12874), keeping 'not reported' empty."""
+    return (amounts / 1e6).round().astype("Int64")
+
+
+def missing_list(missing):
+    """'NVDA ([8-K filed 2026-11-17](link)), …' for the large companies still missing."""
+    parts = []
+    for m in missing:
+        what = f"{m['filing_form']} filed {m['filing_date']}" if m["filing_form"] else "no report yet"
+        parts.append(f"**{m['ticker']}** ([{what}]({m['link']}))")
+    return ", ".join(parts)
 
 
 def render_scanner():
@@ -795,27 +833,32 @@ def render_scanner():
                           format_func=verqel.period_label,
                           help="Default: the newest quarter with good coverage.")
     st.caption("Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to "
-               "the calendar quarter, which can differ from its fiscal quarter (see Quarter end). Companies "
-               "use different revenue tags, report in other currencies, or do not file a separate quarter "
-               "(often Q4), so some companies may be missing.")
+               "the calendar quarter, which can differ from its fiscal quarter (see Quarter end). Revenue "
+               "is read from every standard revenue tag a company uses. Large companies (revenue over $10B "
+               "last year) missing from a frame are read from their own filings: a fiscal Q4 that is only in "
+               "a 10-K is derived as full year minus nine months (Basis: Derived Q4).")
 
     columns = st.columns(4)
     min_revenue = columns[0].number_input("Minimum revenue ($ billions)", min_value=0.0, value=1.0, step=0.5)
     min_margin = columns[1].number_input("Minimum operating margin (%)", value=None, placeholder="no limit")
     max_margin = columns[2].number_input("Maximum operating margin (%)", value=None, placeholder="no limit")
     min_growth = columns[3].number_input("Minimum revenue growth (%)", value=None, placeholder="no limit")
-    sort_columns = ["Revenue ($M)", "Operating income ($M)", "Operating margin (%)", "Net income ($M)",
-                    "Revenue growth YoY (%)", "Company", "Ticker"]
+    sort_columns = ["Revenue ($M)", "Revenue growth YoY (%)", "Operating margin (%)", "Operating income ($M)",
+                    "Net income ($M)", "Company", "Ticker"]
     columns = st.columns(2)
     sort_by = columns[0].selectbox("Sort by", sort_columns)
     descending = columns[1].radio("Order", ["Descending", "Ascending"], horizontal=True) == "Descending"
 
     try:
         with st.spinner(f"Getting {period} for all SEC filers (one request per figure)…"):
-            data = scan(period)
+            rows = frame_rows(period)
+        with st.spinner("Reading the filings of large companies that are not in the SEC frame "
+                        "(about 30–60 seconds the first time, then kept for 24 hours)…"):
+            extra, missing = completed_rows(period)
     except (urllib.error.URLError, OSError) as error:
         st.error(f"Could not reach the SEC ({error}). Try again in a minute.")
         return
+    data = scan_table(rows + extra)
     if data.empty:
         st.info(f"The SEC has no quarterly revenue data for {period} yet.")
         return
@@ -828,20 +871,23 @@ def render_scanner():
     if min_growth is not None:
         matched = matched[matched["Revenue growth YoY (%)"] >= min_growth]
 
+    # Most-read columns first (visible without scrolling), sources after.
     table = pd.DataFrame({
         "Company": matched["Company"],
         "Ticker": matched["Ticker"],
-        "CIK": matched["CIK"],
         "Quarter end": matched["Quarter end"],
-        "Revenue ($M)": matched["Revenue (USD)"] / 1e6,
-        "Revenue source": matched["Revenue source"],
-        "Operating income ($M)": matched["Operating income (USD)"] / 1e6,
-        "Operating income source": matched["Operating income source"],
-        "Operating margin (%)": matched["Operating margin (%)"],
-        "Net income ($M)": matched["Net income (USD)"] / 1e6,
-        "Net income source": matched["Net income source"],
+        "Revenue ($M)": whole_millions(matched["Revenue (USD)"]),
         "Revenue growth YoY (%)": matched["Revenue growth YoY (%)"],
-        "Year-earlier revenue source": matched["Year-earlier revenue source"],
+        "Operating margin (%)": matched["Operating margin (%)"],
+        "Operating income ($M)": whole_millions(matched["Operating income (USD)"]),
+        "Net income ($M)": whole_millions(matched["Net income (USD)"]),
+        "Basis": matched["Basis"],
+        "Revenue source": matched["Revenue source"].map(lambda s: link_part(s, 0)),
+        "Q4 derived: minus 9 months": matched["Revenue source"].map(lambda s: link_part(s, 1)),
+        "Year-earlier revenue source": matched["Year-earlier revenue source"].map(lambda s: link_part(s, 0)),
+        "Operating income source": matched["Operating income source"].map(lambda s: link_part(s, 0)),
+        "Net income source": matched["Net income source"].map(lambda s: link_part(s, 0)),
+        "CIK": matched["CIK"],
         "SEC filings": matched["SEC filings"],
     })
     if sort_by in ("Company", "Ticker"):
@@ -851,35 +897,53 @@ def render_scanner():
     table = table.loc[order]
     matched = matched.loc[order]
 
+    derived_count = int((data["Basis"] == "Derived Q4").sum())
     st.markdown(f"Scanned **{len(data):,}** companies that reported revenue in US dollars for "
-                f"{period}; **{len(matched):,}** matched your filters. Showing "
-                f"{min(SCANNER_TOP, len(matched))}, sorted by {sort_by} "
+                f"{period} ({derived_count} of them with a derived Q4); **{len(matched):,}** matched your "
+                f"filters. Showing {min(SCANNER_TOP, len(matched))}, sorted by {sort_by} "
                 f"({'descending' if descending else 'ascending'}).")
-    if matched.empty:
-        return
-    link = lambda text: st.column_config.LinkColumn(display_text=text)
-    st.dataframe(
-        table.head(SCANNER_TOP), hide_index=True, width="stretch",
-        column_config={
-            "Revenue ($M)": st.column_config.NumberColumn(format="localized"),
-            "Operating income ($M)": st.column_config.NumberColumn(format="localized"),
-            "Net income ($M)": st.column_config.NumberColumn(format="localized"),
-            "Operating margin (%)": st.column_config.NumberColumn(format="%.1f%%"),
-            "Revenue growth YoY (%)": st.column_config.NumberColumn(format="%.1f%%"),
-            "Revenue source": link("SEC ↗"),
-            "Operating income source": link("SEC ↗"),
-            "Net income source": link("SEC ↗"),
-            "Year-earlier revenue source": link("SEC ↗"),
-            "SEC filings": link("Filings ↗"),
-        },
-    )
-    st.caption("None = not reported for this quarter. Operating margin = operating income ÷ revenue. "
-               "Revenue growth compares the same revenue tag with the same calendar quarter one year "
-               "earlier. A parent company and its subsidiary can both appear when both file with the SEC. "
-               "Frames answers are kept for 24 hours.")
-    csv = matched.to_csv(index=False).encode("utf-8")
-    st.download_button(f"Download CSV ({len(matched):,} companies that matched your filters)", data=csv,
-                       file_name=f"verqel_scanner_{period}.csv", mime="text/csv")
+    if not matched.empty:
+        link = lambda text: st.column_config.LinkColumn(display_text=text)
+        # "accounting" = thousands separated by commas on every computer, negatives in (brackets);
+        # step=1 = no decimals.
+        money = st.column_config.NumberColumn(format="accounting", step=1,
+                                              help="US$ millions, whole millions; (1,234) = minus 1,234")
+        st.dataframe(
+            table.head(SCANNER_TOP), hide_index=True, width="stretch",
+            column_config={
+                "Revenue ($M)": money,
+                "Operating income ($M)": money,
+                "Net income ($M)": money,
+                "Operating margin (%)": st.column_config.NumberColumn(format="%.1f%%"),
+                "Revenue growth YoY (%)": st.column_config.NumberColumn(format="%.1f%%"),
+                "Basis": st.column_config.TextColumn(
+                    help="Derived Q4 = full year (10-K) minus the first nine months (Q3 10-Q), "
+                         "because the company does not report Q4 on its own."),
+                "Revenue source": link("SEC ↗"),
+                "Q4 derived: minus 9 months": link("10-Q ↗"),
+                "Operating income source": link("SEC ↗"),
+                "Net income source": link("SEC ↗"),
+                "Year-earlier revenue source": link("SEC ↗"),
+                "SEC filings": link("Filings ↗"),
+            },
+        )
+        st.caption("Money columns are US$ millions; (1,234) is a negative number. None = not reported for this quarter. Operating margin = "
+                   "operating income ÷ revenue. Revenue growth compares with the same calendar quarter one "
+                   "year earlier, with the same revenue tag when the company used it then (the CSV shows "
+                   "both tags). For a derived Q4, the source links are the 10-K (full year) and the Q3 10-Q "
+                   "(nine months). A parent company and its subsidiary can both appear when both file with "
+                   "the SEC. Answers are kept for 24 hours.")
+        csv = matched.to_csv(index=False).encode("utf-8")
+        st.download_button(f"Download CSV ({len(matched):,} companies that matched your filters)", data=csv,
+                           file_name=f"verqel_scanner_{period}.csv", mime="text/csv")
+
+    if missing:
+        st.markdown(f"**Not yet in structured SEC data** ({len(missing)} large companies, revenue over $10B "
+                    f"last year, largest first): " + missing_list(missing))
+        st.caption("These companies have no figures for this calendar quarter in the SEC's structured data "
+                   "yet. An 8-K is the earnings release (Item 2.02), filed before the 10-Q or 10-K; a 10-Q "
+                   "or 10-K listed here is filed, but the SEC's structured data does not include it yet. "
+                   "\"No report yet\" links to the company's EDGAR page.")
 
 
 # ---------------------------------------------------------------------------
