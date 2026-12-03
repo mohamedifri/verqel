@@ -1,1 +1,2 @@
 streamlit>=1.50
+vl-convert-python>=1.7   # free (BSD-3) chart-to-PNG converter for "Download chart (PNG)"

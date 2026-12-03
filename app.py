@@ -23,6 +23,7 @@ It is not investment advice.
 """
 
 import importlib.util
+import json
 import os
 import re
 import sys
@@ -34,34 +35,36 @@ import altair as alt          # chart library that comes with Streamlit
 import pandas as pd
 import streamlit as st
 
-ENGINE_FILE = Path(__file__).resolve().parent / "verqel.py"
+APP_FOLDER = Path(__file__).resolve().parent
 
 
-def load_engine():
+def load_local(name):
     """
-    Load the SEC engine, verqel.py, from this app's own folder.
+    Load one of this app's own files (verqel.py, charts.py) by its path.
 
     A plain `import verqel` is not safe here: the repository folder is also
     called "verqel" (Streamlit Cloud clones it into .../verqel/), so Python
     can pick up the FOLDER as an empty package instead of verqel.py, which
     fails with "AttributeError: module 'verqel' has no attribute ...".
-    The loaded engine is kept between reruns (it holds the SEC rate limiter)
-    and loaded again only if verqel.py changed on disk.
+    A loaded file is kept between reruns (verqel.py holds the SEC rate
+    limiter) and loaded again only if it changed on disk.
     """
-    changed = ENGINE_FILE.stat().st_mtime
-    engine = sys.modules.get("verqel")
-    if engine is not None and getattr(engine, "__file__", None) == str(ENGINE_FILE) \
-            and getattr(engine, "_loaded_mtime", None) == changed:
-        return engine
-    spec = importlib.util.spec_from_file_location("verqel", ENGINE_FILE)
-    engine = importlib.util.module_from_spec(spec)
-    sys.modules["verqel"] = engine
-    spec.loader.exec_module(engine)
-    engine._loaded_mtime = changed
-    return engine
+    path = APP_FOLDER / f"{name}.py"
+    changed = path.stat().st_mtime
+    module = sys.modules.get(name)
+    if module is not None and getattr(module, "__file__", None) == str(path) \
+            and getattr(module, "_loaded_mtime", None) == changed:
+        return module
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    module._loaded_mtime = changed
+    return module
 
 
-verqel = load_engine()
+verqel = load_local("verqel")
+charts = load_local("charts")
 
 QUARTERS_TO_SHOW = 8
 CACHE_SECONDS = 60 * 60          # keep SEC answers for 1 hour
@@ -102,6 +105,40 @@ def sec_frame(tag, period):
     """One figure (tag) for ALL companies in one calendar quarter, e.g. CY2026Q3.
     One request per tag and quarter, kept for 24 hours. [] if the SEC has none."""
     return verqel.fetch_frame(tag, period)
+
+
+# ---------------------------------------------------------------------------
+# Charts: theme, colours per company, source line and PNG download
+# ---------------------------------------------------------------------------
+
+def theme_mode():
+    """'dark' or 'light', following the app's current theme."""
+    try:
+        return "dark" if st.context.theme.type == "dark" else "light"
+    except AttributeError:
+        return "light"
+
+
+def company_colors(tickers):
+    """The same colour for a company in every chart during this visit."""
+    slots = charts.assign_colors(tickers, st.session_state.setdefault("chart_colors", {}))
+    return charts.colors_for(slots, theme_mode())
+
+
+@st.cache_data(max_entries=64, show_spinner=False)
+def chart_png(spec_json):
+    """PNG bytes for a chart spec (made once, then reused), or None without vl-convert."""
+    return charts.png_from_spec(spec_json)
+
+
+def show_chart(chart, file_name, derived=False):
+    """Draw a chart with its source line underneath and a PNG download button."""
+    st.altair_chart(chart)
+    st.caption(charts.SOURCE_LINE + (" " + charts.DERIVED_NOTE if derived else ""))
+    png = chart_png(json.dumps(charts.png_spec(chart, theme_mode())))
+    if png:
+        st.download_button("Download chart (PNG)", data=png, file_name=file_name, mime="image/png",
+                           key="png_" + file_name)
 
 
 # ---------------------------------------------------------------------------
@@ -302,16 +339,7 @@ def render_single():
         notes.append(f"Revenue tag used: {company['revenue_tag']}.")
     st.caption(" ".join(notes))
 
-    chart = pd.DataFrame(
-        {
-            "Revenue": [millions(value(metrics, "Revenue", e)) for e in ends],
-            "Operating income": [millions(value(metrics, "Operating income", e)) for e in ends],
-            "Net income": [millions(value(metrics, "Net income", e)) for e in ends],
-        },
-        index=pd.to_datetime(ends),
-    )
-    chart = chart.dropna(axis=1, how="all")              # drop lines with no data (e.g. banks)
-    st.line_chart(chart, x_label="Quarter end", y_label="USD millions")
+    render_single_charts(company)
 
     # --- Source for every number ---------------------------------------------
     with st.expander("Source link for every number"):
@@ -456,6 +484,45 @@ def render_cash_and_balance(company):
         )
 
 
+def render_single_charts(company):
+    """Quarterly revenue ($B, bars) next to operating margin (%, line)."""
+    ticker, metrics, ends = company["ticker"], company["metrics"], company["ends"]
+    color = company_colors([ticker])[ticker]
+    mode = theme_mode()
+
+    def derived(end, *names):
+        return any(metrics[n].get(end, {}).get("derived") for n in names)
+
+    revenue = pd.DataFrame([
+        {"end": e, "value": value(metrics, "Revenue", e) / 1e9, "derived": derived(e, "Revenue"),
+         "fiscal": label(metrics, e)} for e in ends if value(metrics, "Revenue", e) is not None])
+    margins = pd.DataFrame([
+        {"series": ticker, "end": e, "value": margin(metrics, e), "fiscal": label(metrics, e),
+         "derived": derived(e, "Revenue", "Operating income")} for e in ends if margin(metrics, e) is not None])
+
+    left, right = st.columns(2)
+    with left:
+        if len(revenue):
+            show_chart(charts.bar_chart(
+                revenue, color=color, mode=mode,
+                title=f"Quarterly revenue, last {len(revenue)} quarters ($B)",
+                subtitle=[f"{ticker} · US$ billions", f"{charts.period_text(revenue['end'])} · by calendar quarter"]),
+                f"verqel_{ticker}_revenue.png", derived=bool(revenue["derived"].any()))
+    with right:
+        if len(margins):
+            show_chart(charts.line_chart(
+                margins, colors={ticker: color}, mode=mode,
+                title=f"Operating margin, last {len(margins)} quarters (%)",
+                subtitle=[f"{ticker} · operating income ÷ revenue",
+                          f"{charts.period_text(margins['end'])} · by calendar quarter"]),
+                f"verqel_{ticker}_operating_margin.png", derived=bool(margins["derived"].any()))
+        else:
+            st.info(f"{ticker} does not report operating income in its SEC data "
+                    "(common for banks), so there is no operating margin chart.")
+    st.caption("Quarters are shown by calendar quarter: the calendar quarter whose end is closest to the "
+               "date the company's quarter ended. Hover a point for the exact date and fiscal quarter.")
+
+
 # ---------------------------------------------------------------------------
 # 5. Compare view
 # ---------------------------------------------------------------------------
@@ -476,6 +543,8 @@ def compare_rows(company):
         net_q = metrics["Net income"].get(end)
         start = next((q["start"] for q in (revenue_q, income_q, net_q) if q), "")
         derived = any(q and q["derived"] for q in (revenue_q, income_q, net_q))
+        year_ago = verqel.same_quarter_last_year(sorted(metrics["Revenue"]), end) if revenue_q else None
+        year_ago_q = metrics["Revenue"].get(year_ago) if year_ago else None
         rows.append({
             "Ticker": company["ticker"],
             "Company": company["name"],
@@ -492,6 +561,9 @@ def compare_rows(company):
             "Operating income source": income_q["source"] if income_q else None,
             "Net income source": net_q["source"] if net_q else None,
             "Notice": CSV_NOTICE,
+            # for the charts only (hollow marker = derived Q4); not in the CSV
+            "_margin_derived": bool((revenue_q and revenue_q["derived"]) or (income_q and income_q["derived"])),
+            "_growth_derived": bool((revenue_q and revenue_q["derived"]) or (year_ago_q and year_ago_q["derived"])),
         })
     return rows
 
@@ -544,21 +616,19 @@ def summary_sentences(companies, data):
     return sentences
 
 
-def compare_chart(points, column, y_title, tickers):
-    """One line per company. The x-axis is the real date each quarter ended,
-    so companies with different fiscal years line up by calendar time."""
-    chart = alt.Chart(points).mark_line(point=True).encode(
-        x=alt.X("Quarter end date:T", title="Quarter end date"),
-        y=alt.Y(f"{column}:Q", title=y_title),
-        color=alt.Color("Ticker:N", sort=tickers, scale=alt.Scale(scheme="tableau10")),
-        tooltip=[
-            alt.Tooltip("Ticker:N"),
-            alt.Tooltip("Fiscal quarter:N"),
-            alt.Tooltip("Quarter end date:T", format="%Y-%m-%d"),
-            alt.Tooltip(f"{column}:Q", format=".1f"),
-        ],
-    )
-    st.altair_chart(chart)
+def compare_chart(data, column, derived_column, title, subtitle, file_name):
+    """One line per company, placed by calendar quarter, in each company's own colour."""
+    points = pd.DataFrame({
+        "series": data["Ticker"],
+        "end": data["Quarter end"],
+        "value": data[column],
+        "derived": data[derived_column],
+        "fiscal": data["Fiscal quarter"].str.replace(" (derived)", "", regex=False),
+    }).dropna(subset=["value"])
+    tickers = list(dict.fromkeys(data["Ticker"]))
+    chart = charts.line_chart(points, title=title, subtitle=[subtitle, f"{charts.period_text(points['end'])} · by calendar quarter"],
+                              colors=company_colors(tickers), mode=theme_mode())
+    show_chart(chart, file_name, derived=bool(points["derived"].any()))
 
 
 def render_compare():
@@ -609,24 +679,31 @@ def render_compare():
     for sentence in summary_sentences(companies, data):
         st.markdown("- " + sentence)
 
-    # --- Charts (aligned by the real quarter end date) --------------------------
-    st.subheader("Operating margin (%)")
-    chart_data = data.round({"Operating margin (%)": 1, "Revenue growth YoY (%)": 1})
-    margins = chart_data.dropna(subset=["Operating margin (%)"])
-    tickers_typed = [c["ticker"] for c in companies]
+    # --- Charts (aligned by calendar quarter) -------------------------------------
+    st.subheader("Charts")
+    names = "-".join(c["ticker"] for c in companies)
+    margins = data.dropna(subset=["Operating margin (%)"])
     if len(margins):
-        compare_chart(margins, "Operating margin (%)", "Operating margin (%)", tickers_typed)
+        n = margins.groupby("Ticker").size().max()
+        compare_chart(margins, "Operating margin (%)", "_margin_derived",
+                      f"Operating margin, last {n} quarters (%)", "Operating income ÷ revenue",
+                      f"verqel_{names}_operating_margin.png")
     else:
         st.info("None of these companies report operating income.")
 
-    st.subheader("Revenue growth vs the same quarter a year earlier (%)")
-    growth = chart_data.dropna(subset=["Revenue growth YoY (%)"])
+    growth = data.dropna(subset=["Revenue growth YoY (%)"])
     if len(growth):
-        compare_chart(growth, "Revenue growth YoY (%)", "Revenue growth (%)", tickers_typed)
+        n = growth.groupby("Ticker").size().max()
+        compare_chart(growth, "Revenue growth YoY (%)", "_growth_derived",
+                      f"Revenue growth YoY, last {n} quarters (%)",
+                      "Each quarter vs the same quarter a year earlier",
+                      f"verqel_{names}_revenue_growth.png")
     else:
         st.info("Not enough revenue history to calculate growth.")
-    st.caption("Each point sits on the date the company's quarter actually ended, so companies with "
-               "different fiscal years line up by calendar time. Fiscal labels are in the table.")
+    st.caption("Each point sits on the calendar quarter whose end is closest to the date the company's "
+               "quarter ended (the SEC's rule for calendar quarters), so companies with different fiscal "
+               "years line up. Hover a point for the exact date and fiscal quarter; all figures are in the "
+               "table below.")
 
     # --- Table with a source link per figure -----------------------------------
     st.subheader("All quarters")
@@ -668,7 +745,7 @@ def render_compare():
                "(Q3 10-Q, last column).")
 
     # --- CSV download -------------------------------------------------------------
-    csv = data.drop(columns=["Quarter end date"]).to_csv(index=False).encode("utf-8")
+    csv = data.drop(columns=["Quarter end date", "_margin_derived", "_growth_derived"]).to_csv(index=False).encode("utf-8")
     st.download_button("Download CSV", data=csv, mime="text/csv",
                        file_name="verqel_compare_" + "_".join(c["ticker"] for c in companies) + ".csv",
                        help="All compared data in full US dollars, with the full source of every figure.")
