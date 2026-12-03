@@ -97,8 +97,15 @@ class PngExport(unittest.TestCase):
                                  subtitle="test", color="#257de0")
         spec = json.dumps(charts.png_spec(chart, "dark"))
         self.assertIn(charts.SOURCE_LINE, spec)
+        self.assertIn(charts.DISCLAIMER, spec)          # the full sentence, on every chart picture
+        self.assertIn("may contain errors", spec)
         self.assertIn("Quarterly revenue", spec)
         self.assertIn(charts.SURFACES["dark"]["background"], spec)
+
+    def test_chart_disclaimer_matches_verqel(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import verqel
+        self.assertEqual(charts.DISCLAIMER, verqel.DISCLAIMER)
 
 
 if __name__ == "__main__":

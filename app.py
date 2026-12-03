@@ -70,7 +70,7 @@ QUARTERS_TO_SHOW = 8
 CACHE_SECONDS = 60 * 60          # keep SEC answers for 1 hour
 EDGAR_COMPANY_URL = verqel.EDGAR_COMPANY_URL
 TICKER_PATTERN = re.compile(r"[A-Z0-9.\-]{1,10}")
-CSV_NOTICE = "Data: SEC EDGAR (data.sec.gov). " + verqel.DISCLAIMER
+CSV_NOTICE = "Data: SEC EDGAR (data.sec.gov). " + verqel.ACCURACY_NOTE + " " + verqel.DISCLAIMER
 FRAME_CACHE_SECONDS = 24 * 60 * 60   # keep Frames answers for 24 hours
 SCANNER_TOP = 50
 
@@ -971,4 +971,4 @@ else:
 st.divider()
 st.caption("Data: SEC EDGAR (data.sec.gov), official company filings. "
            "SEC answers are kept for 1 hour, and requests stay under 10 per second.")
-st.caption(verqel.DISCLAIMER)
+st.caption(verqel.ACCURACY_NOTE + " " + verqel.DISCLAIMER)

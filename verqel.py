@@ -89,6 +89,7 @@ ALLOWED_FORMS = {"10-Q", "10-K", "10-Q/A", "10-K/A"}
 
 DISCLAIMER = ("VERQEL shows public financial data for research and education. "
               "It is not investment advice.")
+ACCURACY_NOTE = "Figures come from SEC filings and may contain errors; always check the linked SEC filing."
 
 # SEC Frames API: one figure for ALL companies in one calendar quarter (e.g. CY2026Q3).
 FRAME_URL = "https://data.sec.gov/api/xbrl/frames/us-gaap/{tag}/USD/{period}.json"

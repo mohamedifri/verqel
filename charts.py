@@ -21,7 +21,9 @@ from datetime import date, timedelta
 import altair as alt
 import pandas as pd
 
-SOURCE_LINE = "Source: SEC EDGAR (10-Q/10-K filings). VERQEL; not investment advice."
+SOURCE_LINE = "Source: SEC EDGAR (10-Q/10-K filings). Figures may contain errors; check the filing."
+# The full VERQEL disclaimer (same words as verqel.DISCLAIMER), printed under every chart picture.
+DISCLAIMER = "VERQEL shows public financial data for research and education. It is not investment advice."
 DERIVED_NOTE = ("Hollow marker or outlined bar = derived Q4: the full year (10-K) minus the first "
                 "nine months (Q3 10-Q), because Q4 is not reported on its own.")
 
@@ -269,17 +271,18 @@ def png_spec(chart, mode):
     spec["width"] = 640
     spec["height"] = HEIGHT
     spec["title"] = dict(spec.get("title", {}), color=s["text"], subtitleColor=s["muted"])
-    # The source line: a text mark placed 36 px below the plot area.
-    spec["layer"].append({
-        "data": {"values": [{"source": SOURCE_LINE}]},
-        "mark": {"type": "text", "align": "left", "baseline": "top", "fontSize": 11, "color": s["muted"]},
-        "encoding": {"text": {"field": "source", "type": "nominal"},
-                     "x": {"value": 0}, "y": {"value": HEIGHT + 36}},
-    })
+    # Two text lines under the plot area: the source line, then the full disclaimer.
+    for offset, line in ((36, SOURCE_LINE), (52, DISCLAIMER)):
+        spec["layer"].append({
+            "data": {"values": [{"source": line}]},
+            "mark": {"type": "text", "align": "left", "baseline": "top", "fontSize": 11, "color": s["muted"]},
+            "encoding": {"text": {"field": "source", "type": "nominal"},
+                         "x": {"value": 0}, "y": {"value": HEIGHT + offset}},
+        })
     return {
         **spec,
         "background": s["background"],
-        "padding": {"left": 12, "top": 12, "right": 12 + spec.get("padding", {}).get("right", 0), "bottom": 16},
+        "padding": {"left": 12, "top": 12, "right": 12 + spec.get("padding", {}).get("right", 0), "bottom": 32},
         "config": {
             "font": "Helvetica, Arial, sans-serif",
             "view": {"stroke": None},
