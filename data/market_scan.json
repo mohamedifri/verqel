@@ -1,14 +1,14 @@
 {
- "last_updated": "2026-12-03T08:41:11Z",
+ "last_updated": "2026-12-04T04:04:43Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3646,
- "companies_over_min_revenue": 130,
- "companies_with_year_earlier_revenue": 130,
- "companies_with_derived_q4": 26,
+ "companies_scanned": 3669,
+ "companies_over_min_revenue": 132,
+ "companies_with_year_earlier_revenue": 132,
+ "companies_with_derived_q4": 27,
  "note": "Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to the calendar quarter, which can differ from its fiscal quarter. Revenue is read from every standard revenue tag a company uses. Large companies missing from a frame are read from their own filings: a fiscal Q4 that is only in a 10-K is derived as full year minus nine months (marked \"derived Q4\"). Companies that report in other currencies are not included.",
  "rows": [
   {
@@ -618,24 +618,6 @@
    "link": "https://www.sec.gov/Archives/edgar/data/315189/000110465926131741/0001104659-26-131741-index.htm"
   },
   {
-   "ticker": "DG",
-   "company": "DOLLAR GENERAL CORP",
-   "cik": "0000029534",
-   "annual_revenue": 42724369000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0000029534"
-  },
-  {
-   "ticker": "CRM",
-   "company": "Salesforce, Inc.",
-   "cik": "0001108524",
-   "annual_revenue": 41525000000,
-   "filing_form": "8-K",
-   "filing_date": "2026-12-02",
-   "link": "https://www.sec.gov/Archives/edgar/data/1108524/000110852426000258/0001108524-26-000258-index.htm"
-  },
-  {
    "ticker": "HPE",
    "company": "HEWLETT PACKARD ENTERPRISE COMPANY",
    "cik": "0001645590",
@@ -753,15 +735,6 @@
    "link": "https://www.sec.gov/Archives/edgar/data/92103/000082705226000073/0000827052-26-000073-index.htm"
   },
   {
-   "ticker": "DKS",
-   "company": "DICK’S SPORTING GOODS, INC.",
-   "cik": "0001089063",
-   "annual_revenue": 17215120000,
-   "filing_form": "8-K",
-   "filing_date": "2026-11-24",
-   "link": "https://www.sec.gov/Archives/edgar/data/1089063/000108906326000039/0001089063-26-000039-index.htm"
-  },
-  {
    "ticker": "D",
    "company": "DOMINION ENERGY, INC.",
    "cik": "0000715957",
@@ -778,15 +751,6 @@
    "filing_form": "10-Q",
    "filing_date": "2026-11-05",
    "link": "https://www.sec.gov/Archives/edgar/data/936340/000093634026000169/0000936340-26-000169-index.htm"
-  },
-  {
-   "ticker": "KSS",
-   "company": "KOHL’S CORP",
-   "cik": "0000885639",
-   "annual_revenue": 15527000000,
-   "filing_form": "8-K",
-   "filing_date": "2026-11-24",
-   "link": "https://www.sec.gov/Archives/edgar/data/885639/000119312526473133/0001193125-26-473133-index.htm"
   },
   {
    "ticker": "FE",
@@ -834,15 +798,6 @@
    "link": "https://www.sec.gov/edgar/browse/?CIK=0001766502"
   },
   {
-   "ticker": "ULTA",
-   "company": "ULTA BEAUTY, INC.",
-   "cik": "0001403568",
-   "annual_revenue": 12392820000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0001403568"
-  },
-  {
    "ticker": "PEG",
    "company": "Public Service Enterprise Group Incorporated",
    "cik": "0000788784",
@@ -850,15 +805,6 @@
    "filing_form": "10-Q",
    "filing_date": "2026-11-02",
    "link": "https://www.sec.gov/Archives/edgar/data/788784/000119312526443789/0001193125-26-443789-index.htm"
-  },
-  {
-   "ticker": "HRL",
-   "company": "HORMEL FOODS CORPORATION",
-   "cik": "0000048465",
-   "annual_revenue": 12106160000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0000048465"
   },
   {
    "ticker": "WMB",
