@@ -1,14 +1,14 @@
 {
- "last_updated": "2026-12-04T04:04:43Z",
+ "last_updated": "2026-12-05T03:48:56Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3669,
- "companies_over_min_revenue": 132,
- "companies_with_year_earlier_revenue": 132,
- "companies_with_derived_q4": 27,
+ "companies_scanned": 3683,
+ "companies_over_min_revenue": 133,
+ "companies_with_year_earlier_revenue": 133,
+ "companies_with_derived_q4": 28,
  "note": "Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to the calendar quarter, which can differ from its fiscal quarter. Revenue is read from every standard revenue tag a company uses. Large companies missing from a frame are read from their own filings: a fiscal Q4 that is only in a 10-K is derived as full year minus nine months (marked \"derived Q4\"). Companies that report in other currencies are not included.",
  "rows": [
   {
@@ -598,15 +598,6 @@
    "filing_form": null,
    "filing_date": null,
    "link": "https://www.sec.gov/edgar/browse/?CIK=0001730168"
-  },
-  {
-   "ticker": "HPQ",
-   "company": "HP INC.",
-   "cik": "0000047217",
-   "annual_revenue": 55295000000,
-   "filing_form": "8-K",
-   "filing_date": "2026-11-24",
-   "link": "https://www.sec.gov/Archives/edgar/data/47217/000004721726000054/0000047217-26-000054-index.htm"
   },
   {
    "ticker": "DE",

@@ -1,5 +1,5 @@
 {
- "last_updated": "2026-12-04T04:04:43Z",
+ "last_updated": "2026-12-05T03:48:56Z",
  "days": 14,
  "filings": [
   {
@@ -10,15 +10,6 @@
    "link": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000174/0000104169-26-000174-index.htm",
    "ticker": "WMT",
    "name": "Walmart Inc."
-  },
-  {
-   "filed": "2026-11-20",
-   "form": "10-Q",
-   "description": "Quarterly report (10-Q)",
-   "period_end": "2026-11-01",
-   "link": "https://www.sec.gov/Archives/edgar/data/354950/000162828026075287/0001628280-26-075287-index.htm",
-   "ticker": "HD",
-   "name": "HOME DEPOT, INC."
   }
  ],
  "source": "SEC EDGAR (data.sec.gov), official company filings",
