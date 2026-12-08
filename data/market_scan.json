@@ -1,5 +1,5 @@
 {
- "last_updated": "2026-12-05T03:48:56Z",
+ "last_updated": "2026-12-08T03:50:13Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
@@ -694,9 +694,9 @@
    "company": "Ross Stores, Inc.",
    "cik": "0000745732",
    "annual_revenue": 22750559000,
-   "filing_form": "8-K",
-   "filing_date": "2026-11-19",
-   "link": "https://www.sec.gov/Archives/edgar/data/745732/000074573226000047/0000745732-26-000047-index.htm"
+   "filing_form": "10-Q",
+   "filing_date": "2026-12-07",
+   "link": "https://www.sec.gov/Archives/edgar/data/745732/000074573226000050/0000745732-26-000050-index.htm"
   },
   {
    "ticker": "AEP",
@@ -829,9 +829,9 @@
    "company": "Toll Brothers, Inc.",
    "cik": "0000794170",
    "annual_revenue": 10966723000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0000794170"
+   "filing_form": "8-K",
+   "filing_date": "2026-12-07",
+   "link": "https://www.sec.gov/Archives/edgar/data/794170/000079417026000118/0000794170-26-000118-index.htm"
   },
   {
    "ticker": "CPB",
