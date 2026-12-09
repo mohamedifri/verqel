@@ -1,13 +1,13 @@
 {
- "last_updated": "2026-12-08T03:50:13Z",
+ "last_updated": "2026-12-09T04:09:28Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3683,
- "companies_over_min_revenue": 133,
- "companies_with_year_earlier_revenue": 133,
+ "companies_scanned": 3703,
+ "companies_over_min_revenue": 134,
+ "companies_with_year_earlier_revenue": 134,
  "companies_with_derived_q4": 28,
  "note": "Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to the calendar quarter, which can differ from its fiscal quarter. Revenue is read from every standard revenue tag a company uses. Large companies missing from a frame are read from their own filings: a fiscal Q4 that is only in a 10-K is derived as full year minus nine months (marked \"derived Q4\"). Companies that report in other currencies are not included.",
  "rows": [
@@ -142,6 +142,28 @@
    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026066880/0001628280-26-066880-index.htm",
    "net_income_source": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026066880/0001628280-26-066880-index.htm",
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001181412"
+  },
+  {
+   "company": "Dell Technologies Inc.",
+   "ticker": "DELL",
+   "cik": "0001571996",
+   "start": "2026-08-01",
+   "end": "2026-10-30",
+   "derived": false,
+   "revenue": 54937000000,
+   "operating_income": 7442000000,
+   "operating_margin_pct": 13.55,
+   "net_income": 5673000000,
+   "prior_end": "2025-10-31",
+   "prior_revenue": 27005000000,
+   "revenue_growth_pct": 103.43,
+   "revenue_tag": "Revenues",
+   "prior_revenue_tag": "Revenues",
+   "revenue_source": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000054/0001571996-26-000054-index.htm",
+   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000054/0001571996-26-000054-index.htm",
+   "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000054/0001571996-26-000054-index.htm",
+   "net_income_source": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000054/0001571996-26-000054-index.htm",
+   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001571996"
   },
   {
    "company": "ENERGY TRANSFER LP",
@@ -538,28 +560,6 @@
    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1177394/000162828026064256/0001628280-26-064256-index.htm",
    "net_income_source": "https://www.sec.gov/Archives/edgar/data/1177394/000162828026064256/0001628280-26-064256-index.htm",
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001177394"
-  },
-  {
-   "company": "Chevron Corp",
-   "ticker": "CVX",
-   "cik": "0000093410",
-   "start": "2026-07-01",
-   "end": "2026-09-30",
-   "derived": false,
-   "revenue": 67798000000,
-   "operating_income": null,
-   "operating_margin_pct": null,
-   "net_income": 9924000000,
-   "prior_end": "2025-09-30",
-   "prior_revenue": 49726000000,
-   "revenue_growth_pct": 36.34,
-   "revenue_tag": "Revenues",
-   "prior_revenue_tag": "Revenues",
-   "revenue_source": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000200/0000093410-26-000200-index.htm",
-   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000200/0000093410-26-000200-index.htm",
-   "operating_income_source": null,
-   "net_income_source": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000200/0000093410-26-000200-index.htm",
-   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0000093410"
   }
  ],
  "not_yet_in_structured_data": [
@@ -571,15 +571,6 @@
    "filing_form": "8-K",
    "filing_date": "2026-11-17",
    "link": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/0001045810-26-000088-index.htm"
-  },
-  {
-   "ticker": "DELL",
-   "company": "Dell Technologies Inc.",
-   "cik": "0001571996",
-   "annual_revenue": 113538000000,
-   "filing_form": "8-K",
-   "filing_date": "2026-11-24",
-   "link": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000050/0001571996-26-000050-index.htm"
   },
   {
    "ticker": "C",
@@ -616,15 +607,6 @@
    "filing_form": "8-K",
    "filing_date": "2026-11-23",
    "link": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000097/0001645590-26-000097-index.htm"
-  },
-  {
-   "ticker": "UNFI",
-   "company": "UNITED NATURAL FOODS, INC.",
-   "cik": "0001020859",
-   "annual_revenue": 31784000000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0001020859"
   },
   {
    "ticker": "DUK",
@@ -706,15 +688,6 @@
    "filing_form": "10-Q",
    "filing_date": "2026-10-28",
    "link": "https://www.sec.gov/Archives/edgar/data/4904/000000490426000072/0000004904-26-000072-index.htm"
-  },
-  {
-   "ticker": "CASY",
-   "company": "CASEY’S GENERAL STORES, INC.",
-   "cik": "0000726958",
-   "annual_revenue": 17561101000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0000726958"
   },
   {
    "ticker": "SCE-PM",
@@ -805,24 +778,6 @@
    "filing_form": "10-Q",
    "filing_date": "2026-11-02",
    "link": "https://www.sec.gov/Archives/edgar/data/107263/000010726326000036/0000107263-26-000036-index.htm"
-  },
-  {
-   "ticker": "SUNB",
-   "company": "Sunbelt Rentals Holdings, Inc.",
-   "cik": "0002083785",
-   "annual_revenue": 11154000000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0002083785"
-  },
-  {
-   "ticker": "LULU",
-   "company": "lululemon athletica inc.",
-   "cik": "0001397187",
-   "annual_revenue": 11102600000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0001397187"
   },
   {
    "ticker": "TOL",
