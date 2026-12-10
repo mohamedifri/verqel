@@ -1,5 +1,5 @@
 {
- "last_updated": "2026-12-02T22:02:41Z",
+ "last_updated": "2026-12-10T04:33:24Z",
  "tickers_file": "tickers.txt",
  "companies": [
   {
@@ -10,33 +10,30 @@
    "revenue_tag": "Revenues",
    "currency": "USD",
    "current": {
-    "start": "2026-04-27",
-    "end": "2026-07-26",
+    "start": "2026-07-27",
+    "end": "2026-10-25",
     "derived": false,
-    "revenue": 96221000000,
-    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.htm",
-    "operating_income": 63734000000,
-    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.htm",
-    "operating_margin_pct": 66.24,
-    "label": "Q2 FY2027"
+    "revenue": 115844000000,
+    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
+    "operating_income": 77520000000,
+    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
+    "operating_margin_pct": 66.92,
+    "label": "Q3 FY2027"
    },
    "previous": {
-    "start": "2025-04-28",
-    "end": "2025-07-27",
+    "start": "2025-07-28",
+    "end": "2025-10-26",
     "derived": false,
-    "revenue": 46743000000,
-    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.htm",
-    "operating_income": 28440000000,
-    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.htm",
-    "operating_margin_pct": 60.84,
-    "label": "Q2 FY2026"
+    "revenue": 57006000000,
+    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
+    "operating_income": 36010000000,
+    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
+    "operating_margin_pct": 63.17,
+    "label": "Q3 FY2026"
    },
-   "revenue_growth_pct": 105.85,
-   "margin_change_pp": 5.39,
-   "newer_earnings_release": {
-    "filed": "2026-11-17",
-    "link": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/0001045810-26-000088-index.htm"
-   }
+   "revenue_growth_pct": 103.21,
+   "margin_change_pp": 3.75,
+   "newer_earnings_release": null
   },
   {
    "ticker": "AAPL",
@@ -234,7 +231,10 @@
    },
    "revenue_growth_pct": 85.5,
    "margin_change_pp": 17.01,
-   "newer_earnings_release": null
+   "newer_earnings_release": {
+    "filed": "2026-12-09",
+    "link": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.htm"
+   }
   },
   {
    "ticker": "TSLA",

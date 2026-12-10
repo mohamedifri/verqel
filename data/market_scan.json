@@ -1,13 +1,13 @@
 {
- "last_updated": "2026-12-09T04:09:28Z",
+ "last_updated": "2026-12-10T04:33:24Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3703,
- "companies_over_min_revenue": 134,
- "companies_with_year_earlier_revenue": 134,
+ "companies_scanned": 3724,
+ "companies_over_min_revenue": 135,
+ "companies_with_year_earlier_revenue": 135,
  "companies_with_derived_q4": 28,
  "note": "Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to the calendar quarter, which can differ from its fiscal quarter. Revenue is read from every standard revenue tag a company uses. Large companies missing from a frame are read from their own filings: a fiscal Q4 that is only in a 10-K is derived as full year minus nine months (marked \"derived Q4\"). Companies that report in other currencies are not included.",
  "rows": [
@@ -164,6 +164,28 @@
    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000054/0001571996-26-000054-index.htm",
    "net_income_source": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000054/0001571996-26-000054-index.htm",
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001571996"
+  },
+  {
+   "company": "NVIDIA CORP",
+   "ticker": "NVDA",
+   "cik": "0001045810",
+   "start": "2026-07-27",
+   "end": "2026-10-25",
+   "derived": false,
+   "revenue": 115844000000,
+   "operating_income": 77520000000,
+   "operating_margin_pct": 66.92,
+   "net_income": 65287000000,
+   "prior_end": "2025-10-26",
+   "prior_revenue": 57006000000,
+   "revenue_growth_pct": 103.21,
+   "revenue_tag": "Revenues",
+   "prior_revenue_tag": "Revenues",
+   "revenue_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
+   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
+   "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
+   "net_income_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
+   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001045810"
   },
   {
    "company": "ENERGY TRANSFER LP",
@@ -538,40 +560,9 @@
    "operating_income_source": null,
    "net_income_source": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000108/0000059478-26-000108-index.htm",
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0000059478"
-  },
-  {
-   "company": "TD SYNNEX CORPORATION",
-   "ticker": "SNX",
-   "cik": "0001177394",
-   "start": "2026-06-01",
-   "end": "2026-08-31",
-   "derived": false,
-   "revenue": 21558406000,
-   "operating_income": 642879000,
-   "operating_margin_pct": 2.98,
-   "net_income": 416240000,
-   "prior_end": "2025-08-31",
-   "prior_revenue": 15650924000,
-   "revenue_growth_pct": 37.75,
-   "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
-   "prior_revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
-   "revenue_source": "https://www.sec.gov/Archives/edgar/data/1177394/000162828026064256/0001628280-26-064256-index.htm",
-   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/1177394/000162828026064256/0001628280-26-064256-index.htm",
-   "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1177394/000162828026064256/0001628280-26-064256-index.htm",
-   "net_income_source": "https://www.sec.gov/Archives/edgar/data/1177394/000162828026064256/0001628280-26-064256-index.htm",
-   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001177394"
   }
  ],
  "not_yet_in_structured_data": [
-  {
-   "ticker": "NVDA",
-   "company": "NVIDIA CORP",
-   "cik": "0001045810",
-   "annual_revenue": 215938000000,
-   "filing_form": "8-K",
-   "filing_date": "2026-11-17",
-   "link": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/0001045810-26-000088-index.htm"
-  },
   {
    "ticker": "C",
    "company": "Citigroup Inc",
@@ -586,9 +577,9 @@
    "company": "Broadcom Inc.",
    "cik": "0001730168",
    "annual_revenue": 63887000000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0001730168"
+   "filing_form": "8-K",
+   "filing_date": "2026-12-09",
+   "link": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.htm"
   },
   {
    "ticker": "DE",
@@ -753,15 +744,6 @@
    "link": "https://www.sec.gov/Archives/edgar/data/65984/000006598426000325/0000065984-26-000325-index.htm"
   },
   {
-   "ticker": "CHWY",
-   "company": "CHEWY, INC.",
-   "cik": "0001766502",
-   "annual_revenue": 12601500000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0001766502"
-  },
-  {
    "ticker": "PEG",
    "company": "Public Service Enterprise Group Incorporated",
    "cik": "0000788784",
@@ -787,15 +769,6 @@
    "filing_form": "8-K",
    "filing_date": "2026-12-07",
    "link": "https://www.sec.gov/Archives/edgar/data/794170/000079417026000118/0000794170-26-000118-index.htm"
-  },
-  {
-   "ticker": "CPB",
-   "company": "THE CAMPBELL'S COMPANY",
-   "cik": "0000016732",
-   "annual_revenue": 10253000000,
-   "filing_form": null,
-   "filing_date": null,
-   "link": "https://www.sec.gov/edgar/browse/?CIK=0000016732"
   }
  ],
  "source": "SEC EDGAR (data.sec.gov), official company filings",
