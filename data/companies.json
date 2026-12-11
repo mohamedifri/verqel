@@ -1,5 +1,5 @@
 {
- "last_updated": "2026-12-10T04:33:24Z",
+ "last_updated": "2026-12-11T04:26:10Z",
  "tickers_file": "tickers.txt",
  "companies": [
   {
@@ -663,7 +663,10 @@
    },
    "revenue_growth_pct": 11.1,
    "margin_change_pp": 0.09,
-   "newer_earnings_release": null
+   "newer_earnings_release": {
+    "filed": "2026-12-10",
+    "link": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000181/0000909832-26-000181-index.htm"
+   }
   },
   {
    "ticker": "ABBV",

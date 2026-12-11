@@ -1,7 +1,16 @@
 {
- "last_updated": "2026-12-10T04:33:24Z",
+ "last_updated": "2026-12-11T04:26:10Z",
  "days": 14,
  "filings": [
+  {
+   "filed": "2026-12-10",
+   "form": "8-K",
+   "description": "Earnings release (8-K, Item 2.02)",
+   "period_end": null,
+   "link": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000181/0000909832-26-000181-index.htm",
+   "ticker": "COST",
+   "name": "COSTCO WHOLESALE CORP /NEW"
+  },
   {
    "filed": "2026-12-09",
    "form": "10-Q",
