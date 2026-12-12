@@ -1,14 +1,14 @@
 {
- "last_updated": "2026-12-11T04:26:10Z",
+ "last_updated": "2026-12-12T04:22:16Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3746,
- "companies_over_min_revenue": 135,
- "companies_with_year_earlier_revenue": 135,
- "companies_with_derived_q4": 28,
+ "companies_scanned": 3760,
+ "companies_over_min_revenue": 136,
+ "companies_with_year_earlier_revenue": 136,
+ "companies_with_derived_q4": 29,
  "note": "Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to the calendar quarter, which can differ from its fiscal quarter. Revenue is read from every standard revenue tag a company uses. Large companies missing from a frame are read from their own filings: a fiscal Q4 that is only in a 10-K is derived as full year minus nine months (marked \"derived Q4\"). Companies that report in other currencies are not included.",
  "rows": [
   {
@@ -342,6 +342,28 @@
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001050915"
   },
   {
+   "company": "APPLIED MATERIALS INC /DE",
+   "ticker": "AMAT",
+   "cik": "0000006951",
+   "start": "2026-07-27",
+   "end": "2026-10-25",
+   "derived": true,
+   "revenue": 10409000000,
+   "operating_income": 3658000000,
+   "operating_margin_pct": 35.14,
+   "net_income": 2718000000,
+   "prior_end": "2025-10-26",
+   "prior_revenue": 6800000000,
+   "revenue_growth_pct": 53.07,
+   "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "prior_revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "revenue_source": "https://www.sec.gov/Archives/edgar/data/6951/000162828026078645/0001628280-26-078645-index.htm minus https://www.sec.gov/Archives/edgar/data/6951/000162828026058235/0001628280-26-058235-index.htm",
+   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/6951/000162828026078645/0001628280-26-078645-index.htm minus https://www.sec.gov/Archives/edgar/data/6951/000162828026058235/0001628280-26-058235-index.htm",
+   "operating_income_source": "https://www.sec.gov/Archives/edgar/data/6951/000162828026078645/0001628280-26-078645-index.htm minus https://www.sec.gov/Archives/edgar/data/6951/000162828026058235/0001628280-26-058235-index.htm",
+   "net_income_source": "https://www.sec.gov/Archives/edgar/data/6951/000162828026078645/0001628280-26-078645-index.htm minus https://www.sec.gov/Archives/edgar/data/6951/000162828026058235/0001628280-26-058235-index.htm",
+   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0000006951"
+  },
+  {
    "company": "HF SINCLAIR CORPORATION",
    "ticker": "DINO",
    "cik": "0001915657",
@@ -538,28 +560,6 @@
    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/7536/000110465926123063/0001104659-26-123063-index.htm",
    "net_income_source": "https://www.sec.gov/Archives/edgar/data/7536/000110465926123063/0001104659-26-123063-index.htm",
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0000007536"
-  },
-  {
-   "company": "ELI LILLY AND COMPANY",
-   "ticker": "LLY",
-   "cik": "0000059478",
-   "start": "2026-07-01",
-   "end": "2026-09-30",
-   "derived": false,
-   "revenue": 24397000000,
-   "operating_income": null,
-   "operating_margin_pct": null,
-   "net_income": 6451000000,
-   "prior_end": "2025-09-30",
-   "prior_revenue": 17601000000,
-   "revenue_growth_pct": 38.61,
-   "revenue_tag": "Revenues",
-   "prior_revenue_tag": "Revenues",
-   "revenue_source": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000108/0000059478-26-000108-index.htm",
-   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000108/0000059478-26-000108-index.htm",
-   "operating_income_source": null,
-   "net_income_source": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000108/0000059478-26-000108-index.htm",
-   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0000059478"
   }
  ],
  "not_yet_in_structured_data": [
@@ -616,15 +616,6 @@
    "filing_form": "10-Q",
    "filing_date": "2026-11-05",
    "link": "https://www.sec.gov/Archives/edgar/data/92122/000009212226000069/0000092122-26-000069-index.htm"
-  },
-  {
-   "ticker": "AMAT",
-   "company": "APPLIED MATERIALS INC /DE",
-   "cik": "0000006951",
-   "annual_revenue": 28368000000,
-   "filing_form": "8-K",
-   "filing_date": "2026-11-12",
-   "link": "https://www.sec.gov/Archives/edgar/data/6951/000162828026073360/0001628280-26-073360-index.htm"
   },
   {
    "ticker": "NEE",
