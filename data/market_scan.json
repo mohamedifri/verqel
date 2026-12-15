@@ -1,14 +1,14 @@
 {
- "last_updated": "2026-12-12T04:22:16Z",
+ "last_updated": "2026-12-15T04:21:33Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3760,
- "companies_over_min_revenue": 136,
- "companies_with_year_earlier_revenue": 136,
- "companies_with_derived_q4": 29,
+ "companies_scanned": 3775,
+ "companies_over_min_revenue": 137,
+ "companies_with_year_earlier_revenue": 137,
+ "companies_with_derived_q4": 30,
  "note": "Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to the calendar quarter, which can differ from its fiscal quarter. Revenue is read from every standard revenue tag a company uses. Large companies missing from a frame are read from their own filings: a fiscal Q4 that is only in a 10-K is derived as full year minus nine months (marked \"derived Q4\"). Companies that report in other currencies are not included.",
  "rows": [
   {
@@ -364,6 +364,28 @@
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0000006951"
   },
   {
+   "company": "HEWLETT PACKARD ENTERPRISE COMPANY",
+   "ticker": "HPE",
+   "cik": "0001645590",
+   "start": "2026-08-01",
+   "end": "2026-10-31",
+   "derived": true,
+   "revenue": 14547000000,
+   "operating_income": 1954000000,
+   "operating_margin_pct": 13.43,
+   "net_income": 1817000000,
+   "prior_end": "2025-10-31",
+   "prior_revenue": 9679000000,
+   "revenue_growth_pct": 50.29,
+   "revenue_tag": "Revenues",
+   "prior_revenue_tag": "Revenues",
+   "revenue_source": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/0001645590-26-000100-index.htm minus https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/0001645590-26-000080-index.htm",
+   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/0001645590-26-000100-index.htm minus https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/0001645590-26-000080-index.htm",
+   "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/0001645590-26-000100-index.htm minus https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/0001645590-26-000080-index.htm",
+   "net_income_source": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/0001645590-26-000100-index.htm minus https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/0001645590-26-000080-index.htm",
+   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001645590"
+  },
+  {
    "company": "HF SINCLAIR CORPORATION",
    "ticker": "DINO",
    "cik": "0001915657",
@@ -538,28 +560,6 @@
    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/789460/000078946026000059/0000789460-26-000059-index.htm",
    "net_income_source": "https://www.sec.gov/Archives/edgar/data/789460/000078946026000059/0000789460-26-000059-index.htm",
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0000789460"
-  },
-  {
-   "company": "ARROW ELECTRONICS, INC.",
-   "ticker": "ARW",
-   "cik": "0000007536",
-   "start": "2026-07-05",
-   "end": "2026-10-03",
-   "derived": false,
-   "revenue": 10717739000,
-   "operating_income": 430257000,
-   "operating_margin_pct": 4.01,
-   "net_income": 318375000,
-   "prior_end": "2025-09-27",
-   "prior_revenue": 7712541000,
-   "revenue_growth_pct": 38.97,
-   "revenue_tag": "Revenues",
-   "prior_revenue_tag": "Revenues",
-   "revenue_source": "https://www.sec.gov/Archives/edgar/data/7536/000110465926123063/0001104659-26-123063-index.htm",
-   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/7536/000110465926123063/0001104659-26-123063-index.htm",
-   "operating_income_source": "https://www.sec.gov/Archives/edgar/data/7536/000110465926123063/0001104659-26-123063-index.htm",
-   "net_income_source": "https://www.sec.gov/Archives/edgar/data/7536/000110465926123063/0001104659-26-123063-index.htm",
-   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0000007536"
   }
  ],
  "not_yet_in_structured_data": [
@@ -589,15 +589,6 @@
    "filing_form": "8-K",
    "filing_date": "2026-11-25",
    "link": "https://www.sec.gov/Archives/edgar/data/315189/000110465926131741/0001104659-26-131741-index.htm"
-  },
-  {
-   "ticker": "HPE",
-   "company": "HEWLETT PACKARD ENTERPRISE COMPANY",
-   "cik": "0001645590",
-   "annual_revenue": 34296000000,
-   "filing_form": "8-K",
-   "filing_date": "2026-11-23",
-   "link": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000097/0001645590-26-000097-index.htm"
   },
   {
    "ticker": "DUK",

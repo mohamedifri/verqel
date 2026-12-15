@@ -1,5 +1,5 @@
 {
- "last_updated": "2026-12-11T04:26:10Z",
+ "last_updated": "2026-12-15T04:21:33Z",
  "tickers_file": "tickers.txt",
  "companies": [
   {
@@ -333,7 +333,10 @@
    },
    "revenue_growth_pct": 29.61,
    "margin_change_pp": 6.12,
-   "newer_earnings_release": null
+   "newer_earnings_release": {
+    "filed": "2026-12-14",
+    "link": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/0001193125-26-495937-index.htm"
+   }
   },
   {
    "ticker": "JPM",

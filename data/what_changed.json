@@ -1,7 +1,16 @@
 {
- "last_updated": "2026-12-11T04:26:10Z",
+ "last_updated": "2026-12-15T04:21:33Z",
  "days": 14,
  "filings": [
+  {
+   "filed": "2026-12-14",
+   "form": "8-K",
+   "description": "Earnings release (8-K, Item 2.02)",
+   "period_end": null,
+   "link": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/0001193125-26-495937-index.htm",
+   "ticker": "ORCL",
+   "name": "ORACLE CORP"
+  },
   {
    "filed": "2026-12-10",
    "form": "8-K",
@@ -28,15 +37,6 @@
    "link": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.htm",
    "ticker": "AVGO",
    "name": "Broadcom Inc."
-  },
-  {
-   "filed": "2026-11-30",
-   "form": "10-Q",
-   "description": "Quarterly report (10-Q)",
-   "period_end": "2026-10-31",
-   "link": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000174/0000104169-26-000174-index.htm",
-   "ticker": "WMT",
-   "name": "Walmart Inc."
   }
  ],
  "source": "SEC EDGAR (data.sec.gov), official company filings",
