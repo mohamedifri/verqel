@@ -1,5 +1,5 @@
 {
- "last_updated": "2026-12-15T04:21:33Z",
+ "last_updated": "2026-12-16T03:28:22Z",
  "tickers_file": "tickers.txt",
  "companies": [
   {
@@ -310,33 +310,30 @@
    "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
    "currency": "USD",
    "current": {
-    "start": "2026-06-01",
-    "end": "2026-08-31",
+    "start": "2026-09-01",
+    "end": "2026-11-30",
     "derived": false,
-    "revenue": 19345000000,
-    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/0001193125-26-389274-index.htm",
-    "operating_income": 6728000000,
-    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/0001193125-26-389274-index.htm",
-    "operating_margin_pct": 34.78,
-    "label": "Q1 FY2027"
+    "revenue": 22089000000,
+    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/0001193125-26-497485-index.htm",
+    "operating_income": 7430000000,
+    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/0001193125-26-497485-index.htm",
+    "operating_margin_pct": 33.64,
+    "label": "Q2 FY2027"
    },
    "previous": {
-    "start": "2025-06-01",
-    "end": "2025-08-31",
+    "start": "2025-09-01",
+    "end": "2025-11-30",
     "derived": false,
-    "revenue": 14926000000,
-    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/0001193125-26-389274-index.htm",
-    "operating_income": 4277000000,
-    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/0001193125-26-389274-index.htm",
-    "operating_margin_pct": 28.65,
-    "label": "Q1 FY2026"
+    "revenue": 16058000000,
+    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/0001193125-26-497485-index.htm",
+    "operating_income": 4731000000,
+    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/0001193125-26-497485-index.htm",
+    "operating_margin_pct": 29.46,
+    "label": "Q2 FY2026"
    },
-   "revenue_growth_pct": 29.61,
-   "margin_change_pp": 6.12,
-   "newer_earnings_release": {
-    "filed": "2026-12-14",
-    "link": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/0001193125-26-495937-index.htm"
-   }
+   "revenue_growth_pct": 37.56,
+   "margin_change_pp": 4.17,
+   "newer_earnings_release": null
   },
   {
    "ticker": "JPM",

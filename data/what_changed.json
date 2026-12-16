@@ -1,7 +1,16 @@
 {
- "last_updated": "2026-12-15T04:21:33Z",
+ "last_updated": "2026-12-16T03:28:22Z",
  "days": 14,
  "filings": [
+  {
+   "filed": "2026-12-15",
+   "form": "10-Q",
+   "description": "Quarterly report (10-Q)",
+   "period_end": "2026-11-30",
+   "link": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/0001193125-26-497485-index.htm",
+   "ticker": "ORCL",
+   "name": "ORACLE CORP"
+  },
   {
    "filed": "2026-12-14",
    "form": "8-K",
