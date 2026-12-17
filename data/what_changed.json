@@ -1,7 +1,25 @@
 {
- "last_updated": "2026-12-16T03:28:22Z",
+ "last_updated": "2026-12-17T03:27:21Z",
  "days": 14,
  "filings": [
+  {
+   "filed": "2026-12-16",
+   "form": "10-Q",
+   "description": "Quarterly report (10-Q)",
+   "period_end": "2026-11-22",
+   "link": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/0000909832-26-000185-index.htm",
+   "ticker": "COST",
+   "name": "COSTCO WHOLESALE CORP /NEW"
+  },
+  {
+   "filed": "2026-12-16",
+   "form": "10-K",
+   "description": "Annual report (10-K)",
+   "period_end": "2026-11-01",
+   "link": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm",
+   "ticker": "AVGO",
+   "name": "Broadcom Inc."
+  },
   {
    "filed": "2026-12-15",
    "form": "10-Q",

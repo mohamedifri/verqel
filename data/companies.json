@@ -1,5 +1,5 @@
 {
- "last_updated": "2026-12-16T03:28:22Z",
+ "last_updated": "2026-12-17T03:27:21Z",
  "tickers_file": "tickers.txt",
  "companies": [
   {
@@ -208,33 +208,30 @@
    "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
    "currency": "USD",
    "current": {
-    "start": "2026-05-04",
-    "end": "2026-08-02",
-    "derived": false,
-    "revenue": 29591000000,
-    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
-    "operating_income": 15955000000,
-    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
-    "operating_margin_pct": 53.92,
-    "label": "Q3 FY2026"
+    "start": "2026-08-03",
+    "end": "2026-11-01",
+    "derived": true,
+    "revenue": 35442000000,
+    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm minus https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
+    "operating_income": 19436000000,
+    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm minus https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
+    "operating_margin_pct": 54.84,
+    "label": "Q4 FY2026"
    },
    "previous": {
-    "start": "2025-05-05",
-    "end": "2025-08-03",
-    "derived": false,
-    "revenue": 15952000000,
-    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
-    "operating_income": 5887000000,
-    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
-    "operating_margin_pct": 36.9,
-    "label": "Q3 FY2025"
+    "start": "2025-08-04",
+    "end": "2025-11-02",
+    "derived": true,
+    "revenue": 18015000000,
+    "revenue_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm minus https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
+    "operating_income": 7508000000,
+    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm minus https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
+    "operating_margin_pct": 41.68,
+    "label": "Q4 FY2025"
    },
-   "revenue_growth_pct": 85.5,
-   "margin_change_pp": 17.01,
-   "newer_earnings_release": {
-    "filed": "2026-12-09",
-    "link": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.htm"
-   }
+   "revenue_growth_pct": 96.74,
+   "margin_change_pp": 13.16,
+   "newer_earnings_release": null
   },
   {
    "ticker": "TSLA",
@@ -640,33 +637,30 @@
    "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
    "currency": "USD",
    "current": {
-    "start": "2026-05-11",
-    "end": "2026-08-30",
-    "derived": true,
-    "revenue": 95723000000,
-    "revenue_source": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/0000909832-26-000093-index.htm minus https://www.sec.gov/Archives/edgar/data/909832/000090983226000051/0000909832-26-000051-index.htm",
-    "operating_income": 3801000000,
-    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/0000909832-26-000093-index.htm minus https://www.sec.gov/Archives/edgar/data/909832/000090983226000051/0000909832-26-000051-index.htm",
-    "operating_margin_pct": 3.97,
-    "label": "Q4 FY2026"
+    "start": "2026-08-31",
+    "end": "2026-11-22",
+    "derived": false,
+    "revenue": 75767000000,
+    "revenue_source": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/0000909832-26-000185-index.htm",
+    "operating_income": 2920000000,
+    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/0000909832-26-000185-index.htm",
+    "operating_margin_pct": 3.85,
+    "label": "Q1 FY2027"
    },
    "previous": {
-    "start": "2025-05-12",
-    "end": "2025-08-31",
-    "derived": true,
-    "revenue": 86156000000,
-    "revenue_source": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/0000909832-26-000093-index.htm minus https://www.sec.gov/Archives/edgar/data/909832/000090983226000051/0000909832-26-000051-index.htm",
-    "operating_income": 3341000000,
-    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/0000909832-26-000093-index.htm minus https://www.sec.gov/Archives/edgar/data/909832/000090983226000051/0000909832-26-000051-index.htm",
-    "operating_margin_pct": 3.88,
-    "label": "Q4 FY2025"
+    "start": "2025-09-01",
+    "end": "2025-11-23",
+    "derived": false,
+    "revenue": 67307000000,
+    "revenue_source": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/0000909832-26-000185-index.htm",
+    "operating_income": 2463000000,
+    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/0000909832-26-000185-index.htm",
+    "operating_margin_pct": 3.66,
+    "label": "Q1 FY2026"
    },
-   "revenue_growth_pct": 11.1,
-   "margin_change_pp": 0.09,
-   "newer_earnings_release": {
-    "filed": "2026-12-10",
-    "link": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000181/0000909832-26-000181-index.htm"
-   }
+   "revenue_growth_pct": 12.57,
+   "margin_change_pp": 0.19,
+   "newer_earnings_release": null
   },
   {
    "ticker": "ABBV",

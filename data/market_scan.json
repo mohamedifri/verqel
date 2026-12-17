@@ -1,14 +1,14 @@
 {
- "last_updated": "2026-12-16T03:28:22Z",
+ "last_updated": "2026-12-17T03:27:21Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3788,
- "companies_over_min_revenue": 137,
- "companies_with_year_earlier_revenue": 137,
- "companies_with_derived_q4": 30,
+ "companies_scanned": 3792,
+ "companies_over_min_revenue": 138,
+ "companies_with_year_earlier_revenue": 138,
+ "companies_with_derived_q4": 31,
  "note": "Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to the calendar quarter, which can differ from its fiscal quarter. Revenue is read from every standard revenue tag a company uses. Large companies missing from a frame are read from their own filings: a fiscal Q4 that is only in a 10-K is derived as full year minus nine months (marked \"derived Q4\"). Companies that report in other currencies are not included.",
  "rows": [
   {
@@ -186,6 +186,28 @@
    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
    "net_income_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001045810"
+  },
+  {
+   "company": "Broadcom Inc.",
+   "ticker": "AVGO",
+   "cik": "0001730168",
+   "start": "2026-08-03",
+   "end": "2026-11-01",
+   "derived": true,
+   "revenue": 35442000000,
+   "operating_income": 19436000000,
+   "operating_margin_pct": 54.84,
+   "net_income": null,
+   "prior_end": "2025-11-02",
+   "prior_revenue": 18015000000,
+   "revenue_growth_pct": 96.74,
+   "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "prior_revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "revenue_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm minus https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
+   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm minus https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
+   "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm minus https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/0001730168-26-000080-index.htm",
+   "net_income_source": null,
+   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001730168"
   },
   {
    "company": "ENERGY TRANSFER LP",
@@ -538,28 +560,6 @@
    "operating_income_source": "https://www.sec.gov/Archives/edgar/data/1035002/000162828026067679/0001628280-26-067679-index.htm",
    "net_income_source": "https://www.sec.gov/Archives/edgar/data/1035002/000162828026067679/0001628280-26-067679-index.htm",
    "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0001035002"
-  },
-  {
-   "company": "WORLD KINECT CORPORATION",
-   "ticker": "WKC",
-   "cik": "0000789460",
-   "start": "2026-07-01",
-   "end": "2026-09-30",
-   "derived": false,
-   "revenue": 13270700000,
-   "operating_income": 80100000,
-   "operating_margin_pct": 0.6,
-   "net_income": 38000000,
-   "prior_end": "2025-09-30",
-   "prior_revenue": 9391800000,
-   "revenue_growth_pct": 41.3,
-   "revenue_tag": "Revenues",
-   "prior_revenue_tag": "Revenues",
-   "revenue_source": "https://www.sec.gov/Archives/edgar/data/789460/000078946026000059/0000789460-26-000059-index.htm",
-   "prior_revenue_source": "https://www.sec.gov/Archives/edgar/data/789460/000078946026000059/0000789460-26-000059-index.htm",
-   "operating_income_source": "https://www.sec.gov/Archives/edgar/data/789460/000078946026000059/0000789460-26-000059-index.htm",
-   "net_income_source": "https://www.sec.gov/Archives/edgar/data/789460/000078946026000059/0000789460-26-000059-index.htm",
-   "filings_link": "https://www.sec.gov/edgar/browse/?CIK=0000789460"
   }
  ],
  "not_yet_in_structured_data": [
@@ -571,15 +571,6 @@
    "filing_form": "10-Q",
    "filing_date": "2026-11-05",
    "link": "https://www.sec.gov/Archives/edgar/data/831001/000083100126000056/0000831001-26-000056-index.htm"
-  },
-  {
-   "ticker": "AVGO",
-   "company": "Broadcom Inc.",
-   "cik": "0001730168",
-   "annual_revenue": 63887000000,
-   "filing_form": "8-K",
-   "filing_date": "2026-12-09",
-   "link": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.htm"
   },
   {
    "ticker": "DE",
