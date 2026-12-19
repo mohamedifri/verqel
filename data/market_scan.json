@@ -1,14 +1,14 @@
 {
- "last_updated": "2026-12-18T03:30:37Z",
+ "last_updated": "2026-12-19T03:26:21Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3795,
+ "companies_scanned": 3798,
  "companies_over_min_revenue": 139,
  "companies_with_year_earlier_revenue": 139,
- "companies_with_derived_q4": 32,
+ "companies_with_derived_q4": 33,
  "note": "Calendar quarters (CY) are SEC frames: for each company, the reported quarter closest to the calendar quarter, which can differ from its fiscal quarter. Revenue is read from every standard revenue tag a company uses. Large companies missing from a frame are read from their own filings: a fiscal Q4 that is only in a 10-K is derived as full year minus nine months (marked \"derived Q4\"). Companies that report in other currencies are not included.",
  "rows": [
   {
@@ -724,15 +724,6 @@
    "filing_form": "10-Q",
    "filing_date": "2026-11-02",
    "link": "https://www.sec.gov/Archives/edgar/data/107263/000010726326000036/0000107263-26-000036-index.htm"
-  },
-  {
-   "ticker": "TOL",
-   "company": "Toll Brothers, Inc.",
-   "cik": "0000794170",
-   "annual_revenue": 10966723000,
-   "filing_form": "8-K",
-   "filing_date": "2026-12-07",
-   "link": "https://www.sec.gov/Archives/edgar/data/794170/000079417026000118/0000794170-26-000118-index.htm"
   }
  ],
  "source": "SEC EDGAR (data.sec.gov), official company filings",
