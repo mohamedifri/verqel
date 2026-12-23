@@ -1,11 +1,11 @@
 {
- "last_updated": "2026-12-22T03:36:08Z",
+ "last_updated": "2026-12-23T03:36:03Z",
  "title": "Largest year-over-year revenue changes, revenue over $10B",
  "period": "CY2026Q3",
  "period_label": "CY2026Q3 (Jul–Sep 2026)",
  "min_revenue_usd": 10000000000,
  "sorted_by": "Revenue growth vs the same calendar quarter one year earlier (%), highest first",
- "companies_scanned": 3808,
+ "companies_scanned": 3810,
  "companies_over_min_revenue": 139,
  "companies_with_year_earlier_revenue": 139,
  "companies_with_derived_q4": 33,
