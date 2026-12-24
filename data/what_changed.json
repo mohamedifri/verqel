@@ -1,5 +1,5 @@
 {
- "last_updated": "2026-12-17T03:27:21Z",
+ "last_updated": "2026-12-24T03:37:16Z",
  "days": 14,
  "filings": [
   {
@@ -46,24 +46,6 @@
    "link": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000181/0000909832-26-000181-index.htm",
    "ticker": "COST",
    "name": "COSTCO WHOLESALE CORP /NEW"
-  },
-  {
-   "filed": "2026-12-09",
-   "form": "10-Q",
-   "description": "Quarterly report (10-Q)",
-   "period_end": "2026-10-25",
-   "link": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm",
-   "ticker": "NVDA",
-   "name": "NVIDIA CORP"
-  },
-  {
-   "filed": "2026-12-09",
-   "form": "8-K",
-   "description": "Earnings release (8-K, Item 2.02)",
-   "period_end": null,
-   "link": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.htm",
-   "ticker": "AVGO",
-   "name": "Broadcom Inc."
   }
  ],
  "source": "SEC EDGAR (data.sec.gov), official company filings",
