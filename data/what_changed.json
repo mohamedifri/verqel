@@ -1,5 +1,5 @@
 {
- "last_updated": "2026-12-24T03:37:16Z",
+ "last_updated": "2026-12-25T03:36:52Z",
  "days": 14,
  "filings": [
   {
@@ -37,15 +37,6 @@
    "link": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/0001193125-26-495937-index.htm",
    "ticker": "ORCL",
    "name": "ORACLE CORP"
-  },
-  {
-   "filed": "2026-12-10",
-   "form": "8-K",
-   "description": "Earnings release (8-K, Item 2.02)",
-   "period_end": null,
-   "link": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000181/0000909832-26-000181-index.htm",
-   "ticker": "COST",
-   "name": "COSTCO WHOLESALE CORP /NEW"
   }
  ],
  "source": "SEC EDGAR (data.sec.gov), official company filings",
